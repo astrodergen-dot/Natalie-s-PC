@@ -1,0 +1,204 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --os-accent: #2563eb;
+    --os-accent-hover: #1d4ed8;
+    --os-window-bg: #f8fafc;
+    --os-window-surface: #ffffff;
+    --os-window-sidebar: #f1f5f9;
+    --os-window-border: rgba(15, 23, 42, 0.14);
+    --os-glass-bg: rgba(248, 250, 252, 0.8);
+    --os-glass-border: rgba(255, 255, 255, 0.55);
+    --os-text-primary: #0f172a;
+    --os-text-secondary: #475569;
+    --os-text-muted: #64748b;
+  }
+
+  .dark {
+    --os-accent: #3b82f6;
+    --os-accent-hover: #60a5fa;
+    --os-window-bg: #141923;
+    --os-window-surface: #1b2230;
+    --os-window-sidebar: #10151e;
+    --os-window-border: rgba(248, 250, 252, 0.12);
+    --os-glass-bg: rgba(17, 23, 34, 0.78);
+    --os-glass-border: rgba(255, 255, 255, 0.1);
+    --os-text-primary: #f1f5f9;
+    --os-text-secondary: #cbd5e1;
+    --os-text-muted: #94a3b8;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background-color: #0b101b;
+    color: var(--os-text-primary);
+  }
+}
+
+.os-glass {
+  background: var(--os-glass-bg);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+}
+
+.os-window-shadow-active {
+  box-shadow:
+    0 24px 64px -16px rgba(2, 6, 23, 0.42),
+    0 8px 20px -8px rgba(2, 6, 23, 0.24),
+    0 0 0 1px var(--os-window-border);
+}
+
+.os-window-shadow-inactive {
+  box-shadow:
+    0 12px 32px -12px rgba(2, 6, 23, 0.28),
+    0 0 0 1px var(--os-window-border);
+}
+
+.os-icon-label-dark {
+  color: #f8fafc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 12px rgba(0, 0, 0, 0.45);
+}
+
+.os-icon-label-light {
+  color: #0f172a;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.9), 0 0 14px rgba(255, 255, 255, 0.75);
+}
+
+.os-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.os-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.os-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.os-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes os-window-open {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes os-menu-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes os-context-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes os-desktop-enter {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes os-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-7px);
+  }
+  36% {
+    transform: translateX(7px);
+  }
+  54% {
+    transform: translateX(-5px);
+  }
+  72% {
+    transform: translateX(5px);
+  }
+  88% {
+    transform: translateX(-2px);
+  }
+}
+
+.animate-window-open {
+  animation: os-window-open 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-menu-pop {
+  animation: os-menu-pop 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-context-pop {
+  animation: os-context-pop 110ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-desktop-enter {
+  animation: os-desktop-enter 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-shake {
+  animation: os-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-window-open,
+  .animate-menu-pop,
+  .animate-context-pop,
+  .animate-desktop-enter,
+  .animate-shake {
+    animation: none !important;
+  }
+}

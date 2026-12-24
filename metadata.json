@@ -1,0 +1,6 @@
+{
+  "name": "Natalie Velez PC",
+  "description": "An interactive personal computer operating system simulation featuring a login screen, movable windows, File Explorer, Notes, Browser, Recycle Bin, and Settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

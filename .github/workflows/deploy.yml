@@ -52,6 +52,7 @@ jobs:
       - name: Verify built output
         run: |
           test -f dist/index.html
+          cat dist/index.html
           if grep -q '\.tsx' dist/index.html; then
             echo "Error: dist/index.html still references a .tsx source file"
             exit 1

@@ -18,6 +18,7 @@ import {
   Tag,
   X,
 } from 'lucide-react';
+import { assetUrl } from '../../utils/assetUrl';
 import {
   CURRENT_IG_USER_ID,
   INSTAGRAM_STORAGE_KEY,
@@ -160,7 +161,7 @@ function IGAvatar({
     >
       {showImg ? (
         <img
-          src={user.avatarUrl}
+          src={assetUrl(user.avatarUrl!)}
           alt={user.displayName}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
@@ -237,7 +238,7 @@ function PostMediaTile({
     >
       {!imgFailed && thumbSrc ? (
         <img
-          src={thumbSrc}
+          src={assetUrl(thumbSrc)}
           alt={post.caption || `Post by ${ownerName}`}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
@@ -978,11 +979,11 @@ export function InstagramApp({ onProfileChange }: InstagramAppProps) {
                     controls
                     playsInline
                     preload="metadata"
-                    poster={selectedPost.posterUrl}
+                    poster={selectedPost.posterUrl ? assetUrl(selectedPost.posterUrl) : undefined}
                     onError={() => setVideoError(true)}
                     className="w-full h-full max-h-full object-contain bg-black"
                   >
-                    <source src={selectedPost.mediaUrl} type="video/mp4" />
+                    <source src={assetUrl(selectedPost.mediaUrl)} type="video/mp4" />
                   </video>
                 )
               ) : modalImgError ? (
@@ -993,7 +994,7 @@ export function InstagramApp({ onProfileChange }: InstagramAppProps) {
               ) : (
                 <img
                   key={selectedPost.id}
-                  src={selectedPost.mediaUrl}
+                  src={assetUrl(selectedPost.mediaUrl)}
                   alt={selectedPost.caption || `Post by ${activeProfile.displayName}`}
                   referrerPolicy="no-referrer"
                   onError={() => setModalImgError(true)}

@@ -2,13 +2,14 @@ import {
   cloudflareVideos,
   getVideoExtension,
 } from '../config/cloudflareVideos';
+import { assetUrl } from '../utils/assetUrl';
 import type { AppDefinition, FSNode, NoteItem, OSSettings, WallpaperPreset } from '../types/os';
 
 export const USER_PROFILE = {
   fullName: 'Natalie Velez',
   firstName: 'Natalie',
   deviceName: 'Natalie-PC',
-  avatarUrl: '/assets/aistudio/image_caf51aa1.png',
+  avatarUrl: assetUrl('/assets/aistudio/image_caf51aa1.png'),
   accountType: 'Local Account',
   passwordExact: 'Lumalee',
 };
@@ -26,7 +27,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'alpine-dusk',
     name: 'Alpine Dusk',
     subtitle: 'Mountain lake at twilight',
-    src: '/src/assets/images/wallpaper_alpine_dusk_1797969473626.jpg',
+    src: assetUrl('/src/assets/images/wallpaper_alpine_dusk_1797969473626.jpg'),
     fallbackGradient: 'linear-gradient(135deg, #0f172a 0%, #334155 48%, #475569 72%, #94a3b8 100%)',
     iconLabelTone: 'dark',
   },
@@ -34,7 +35,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'abstract-silk',
     name: 'Slate Ribbon',
     subtitle: 'Sculptural glass waves',
-    src: '/src/assets/images/wallpaper_abstract_silk_1797969475092.jpg',
+    src: assetUrl('/src/assets/images/wallpaper_abstract_silk_1797969475092.jpg'),
     fallbackGradient: 'linear-gradient(135deg, #172554 0%, #1e3a5f 42%, #64748b 82%, #cbd5e1 100%)',
     iconLabelTone: 'dark',
   },
@@ -42,7 +43,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'coastal-morning',
     name: 'Coastal Mist',
     subtitle: 'Quiet Pacific shoreline',
-    src: '/src/assets/images/wallpaper_coastal_morning_1797969474668.jpg',
+    src: assetUrl('/src/assets/images/wallpaper_coastal_morning_1797969474668.jpg'),
     fallbackGradient: 'linear-gradient(135deg, #94a3b8 0%, #cbd5e1 52%, #e2e8f0 100%)',
     iconLabelTone: 'light',
   },
@@ -50,7 +51,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: 'botanical-shadow',
     name: 'Morning Plaster',
     subtitle: 'Sunlight & leaf shadows',
-    src: '/src/assets/images/wallpaper_botanical_shadow_1797969475730.jpg',
+    src: assetUrl('/src/assets/images/wallpaper_botanical_shadow_1797969475730.jpg'),
     fallbackGradient: 'linear-gradient(135deg, #d6d3d1 0%, #e7e5e4 55%, #f5f5f4 100%)',
     iconLabelTone: 'light',
   },

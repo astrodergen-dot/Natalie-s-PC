@@ -16,6 +16,7 @@ import {
   Share2,
   X,
 } from 'lucide-react';
+import { assetUrl } from '../../utils/assetUrl';
 import {
   POPULAR_COMMUNITIES,
   REDDIT_COMMENTS,
@@ -204,7 +205,7 @@ function UserAvatar({
   if (username === 'natalie.velez') {
     return (
       <img
-        src="/assets/aistudio/image_caf51aa1.png"
+        src={assetUrl('/assets/aistudio/image_caf51aa1.png')}
         alt="u/natalie.velez"
         referrerPolicy="no-referrer"
         className={`${sizeClass} rounded-full object-cover object-top shrink-0`}

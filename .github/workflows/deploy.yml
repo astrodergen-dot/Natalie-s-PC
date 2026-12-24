@@ -26,17 +26,13 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 24
+          cache: 'npm'
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install --no-audit --no-fund
-          fi
+        run: npm ci --legacy-peer-deps
 
       - name: Determine GitHub Pages base path
         id: base-path
@@ -52,6 +48,15 @@ jobs:
         env:
           VITE_BASE_PATH: ${{ steps.base-path.outputs.value }}
         run: npm run build
+
+      - name: Verify built output
+        run: |
+          test -f dist/index.html
+          if grep -q '\.tsx' dist/index.html; then
+            echo "Error: dist/index.html still references a .tsx source file"
+            exit 1
+          fi
+          touch dist/.nojekyll
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

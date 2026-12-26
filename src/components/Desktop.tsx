@@ -19,11 +19,17 @@ import type {
   WindowState,
 } from '../types/os';
 import { BrowserApp } from './apps/BrowserApp';
+import { CommandPromptApp } from './apps/CommandPromptApp';
 import { FileExplorer } from './apps/FileExplorer';
 import { NotesApp } from './apps/NotesApp';
 import { RecycleBinApp } from './apps/RecycleBinApp';
 import { SettingsApp } from './apps/SettingsApp';
 import { VideoPlayerApp } from './apps/VideoPlayerApp';
+import {
+  createInitialTerminalSession,
+  processCommand,
+} from '../utils/commandEngine';
+import type { TerminalSessionState } from '../utils/commandEngine';
 import { ContextMenu } from './ContextMenu';
 import type { ContextMenuEntry } from './ContextMenu';
 import { AppIcon, AppUsbDriveIcon } from './OSIcons';
@@ -116,6 +122,10 @@ export function Desktop({
   const [selectedShortcut, setSelectedShortcut] = useState<string | null>(null);
   const [isStartOpen, setIsStartOpen] = useState(false);
   const [bgFailed, setBgFailed] = useState(false);
+  const [cmdSession, setCmdSession] = useState<TerminalSessionState>(() =>
+    createInitialTerminalSession(),
+  );
+  const [cmdDraft, setCmdDraft] = useState('');
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -475,6 +485,19 @@ export function Desktop({
               trashCount={trash.length}
               onUpdateSettings={onUpdateSettings}
               onResetOSData={onResetOSData}
+            />
+          )}
+
+          {win.appId === 'cmd' && (
+            <CommandPromptApp
+              session={cmdSession}
+              draft={cmdDraft}
+              isActiveWindow={activeWindowId === win.id}
+              onDraftChange={setCmdDraft}
+              onSubmitCommand={(rawInput) => {
+                setCmdSession((prev) => processCommand(rawInput, prev));
+                setCmdDraft('');
+              }}
             />
           )}
         </WindowFrame>

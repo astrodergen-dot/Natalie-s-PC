@@ -1,4 +1,4 @@
-export type AppId = 'files' | 'recycle-bin' | 'browser' | 'notes' | 'settings' | 'video-player';
+export type AppId = 'files' | 'recycle-bin' | 'browser' | 'notes' | 'settings' | 'video-player' | 'cmd';
 
 export type FolderKind =
   | 'default'

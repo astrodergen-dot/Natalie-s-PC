@@ -262,6 +262,26 @@ export function VideoFileIcon({ className = 'w-5 h-5' }: IconProps) {
   );
 }
 
+export function AppCmdIcon({ className = 'w-11 h-11' }: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+      <rect x="6" y="10" width="52" height="44" rx="6" fill="#475569" />
+      <rect x="8" y="12" width="48" height="40" rx="4.5" fill="#0C0C0C" />
+      <path d="M8 16.5C8 14.0147 10.0147 12 12.5 12H51.5C53.9853 12 56 14.0147 56 16.5V20H8V16.5Z" fill="#E2E8F0" />
+      <circle cx="13.5" cy="16" r="1.4" fill="#64748B" />
+      <circle cx="18.5" cy="16" r="1.4" fill="#64748B" />
+      <path
+        d="M17 29.5L26.5 36L17 42.5"
+        stroke="#F8FAFC"
+        strokeWidth="3.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <line x1="30.5" y1="43" x2="43.5" y2="43" stroke="#F8FAFC" strokeWidth="3.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function AppIcon({
   appId,
   className = 'w-11 h-11',
@@ -284,5 +304,7 @@ export function AppIcon({
       return <AppSettingsIcon className={className} />;
     case 'video-player':
       return <AppVideoPlayerIcon className={className} />;
+    case 'cmd':
+      return <AppCmdIcon className={className} />;
   }
 }

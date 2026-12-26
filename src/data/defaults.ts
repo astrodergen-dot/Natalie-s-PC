@@ -112,6 +112,15 @@ export const APP_DEFINITIONS: Record<AppDefinition['id'], AppDefinition> = {
     minHeight: 340,
     singleton: true,
   },
+  cmd: {
+    id: 'cmd',
+    label: 'Command Prompt',
+    defaultWidth: 680,
+    defaultHeight: 420,
+    minWidth: 380,
+    minHeight: 240,
+    singleton: true,
+  },
 };
 
 export const DESKTOP_SHORTCUTS: AppDefinition['id'][] = [
@@ -120,6 +129,7 @@ export const DESKTOP_SHORTCUTS: AppDefinition['id'][] = [
   'browser',
   'notes',
   'settings',
+  'cmd',
 ];
 
 export function buildUsbFSNodes(): FSNode[] {

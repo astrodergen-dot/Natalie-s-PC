@@ -34,6 +34,12 @@ export interface CommandResult {
   clear?: boolean;
   nextCwd?: string;
   nextPrompt?: string;
+  redirectUrl?: string;
+}
+
+export interface ProcessCommandOutcome {
+  nextSession: TerminalSessionState;
+  redirectUrl?: string;
 }
 
 export type CommandHandler = (context: CommandExecutionContext) => CommandResult | void;
@@ -58,12 +64,20 @@ export function createInitialTerminalSession(): TerminalSessionState {
   };
 }
 
+const JANE_REDIRECT_URL = 'https://www.letras.com/the-long-faces/jane/significado.html';
+
 /**
- * Intentionally empty command registry for the initial Command Prompt version.
- * Future commands (e.g., help, dir, cd, type, cls) can be registered here
- * without modifying the terminal UI component.
+ * Registered Command Prompt commands.
+ * Kept separate from the terminal UI component so new commands can be added cleanly.
  */
-const DEFAULT_COMMAND_REGISTRY: CommandRegistry = {};
+const DEFAULT_COMMAND_REGISTRY: CommandRegistry = {
+  jane: ({ args }) => {
+    if (args.length > 0) return;
+    return {
+      redirectUrl: JANE_REDIRECT_URL,
+    };
+  },
+};
 
 export interface ProcessCommandOptions {
   registry?: CommandRegistry;
@@ -73,7 +87,7 @@ export function processCommand(
   rawInput: string,
   session: TerminalSessionState,
   options: ProcessCommandOptions = {},
-): TerminalSessionState {
+): ProcessCommandOutcome {
   const trimmed = rawInput.trim();
   const nextHistory: TerminalLine[] = [
     ...session.history,
@@ -90,9 +104,11 @@ export function processCommand(
 
   if (trimmed.length === 0) {
     return {
-      ...session,
-      history: nextHistory,
-      commandHistory: nextCommandHistory,
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
     };
   }
 
@@ -106,18 +122,22 @@ export function processCommand(
 
   if (!handler) {
     return {
-      ...session,
-      history: nextHistory,
-      commandHistory: nextCommandHistory,
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
     };
   }
 
   const result = handler({ session, rawInput, command, args });
   if (!result) {
     return {
-      ...session,
-      history: nextHistory,
-      commandHistory: nextCommandHistory,
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
     };
   }
 
@@ -126,10 +146,13 @@ export function processCommand(
 
   if (result.clear) {
     return {
-      cwd: nextCwd,
-      prompt: nextPrompt,
-      history: [],
-      commandHistory: nextCommandHistory,
+      nextSession: {
+        cwd: nextCwd,
+        prompt: nextPrompt,
+        history: [],
+        commandHistory: nextCommandHistory,
+      },
+      redirectUrl: result.redirectUrl,
     };
   }
 
@@ -140,9 +163,12 @@ export function processCommand(
   }));
 
   return {
-    cwd: nextCwd,
-    prompt: nextPrompt,
-    history: [...nextHistory, ...appendedOutput],
-    commandHistory: nextCommandHistory,
+    nextSession: {
+      cwd: nextCwd,
+      prompt: nextPrompt,
+      history: [...nextHistory, ...appendedOutput],
+      commandHistory: nextCommandHistory,
+    },
+    redirectUrl: result.redirectUrl,
   };
 }

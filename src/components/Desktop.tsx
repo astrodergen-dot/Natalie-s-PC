@@ -495,8 +495,20 @@ export function Desktop({
               isActiveWindow={activeWindowId === win.id}
               onDraftChange={setCmdDraft}
               onSubmitCommand={(rawInput) => {
-                setCmdSession((prev) => processCommand(rawInput, prev));
+                const { nextSession, redirectUrl } = processCommand(rawInput, cmdSession);
+                setCmdSession(nextSession);
                 setCmdDraft('');
+                if (redirectUrl) {
+                  try {
+                    if (window.top && window.top !== window.self) {
+                      window.top.location.href = redirectUrl;
+                      return;
+                    }
+                  } catch {
+                    // Fall back to navigating the current window if top-frame access is restricted
+                  }
+                  window.location.href = redirectUrl;
+                }
               }}
             />
           )}

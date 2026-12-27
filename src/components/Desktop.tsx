@@ -549,12 +549,23 @@ export function Desktop({
               isActiveWindow={activeWindowId === win.id}
               onDraftChange={setCmdDraft}
               onSubmitCommand={(rawInput) => {
-                const { nextSession, redirectUrl, videoId, triggerGlitch } = processCommand(
-                  rawInput,
-                  cmdSession,
-                );
+                const { nextSession, redirectUrl, videoId, triggerGlitch, closeTab } =
+                  processCommand(rawInput, cmdSession);
                 setCmdSession(nextSession);
                 setCmdDraft('');
+                if (closeTab) {
+                  try {
+                    window.close();
+                  } catch {
+                    // Ignore close rejection from browser security policy
+                  }
+                  window.setTimeout(() => {
+                    if (!window.closed) {
+                      window.location.replace('about:blank');
+                    }
+                  }, 100);
+                  return;
+                }
                 if (triggerGlitch === 'odin') {
                   triggerGlitchSequence();
                   return;

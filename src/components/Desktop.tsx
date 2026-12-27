@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FolderOpen, FolderPlus, Lock, Moon, Palette, Sun } from 'lucide-react';
 import {
   APP_DEFINITIONS,
+  BROWSER_ENABLED,
   DESKTOP_SHORTCUTS,
   ROOT_FOLDER_ID,
   USB_DRIVE_ID,
@@ -30,9 +31,14 @@ import {
   processCommand,
 } from '../utils/commandEngine';
 import type { TerminalSessionState } from '../utils/commandEngine';
+import {
+  SCARY_GLITCH_DURATION_MS,
+  startScaryAudioSequence,
+} from '../utils/scaryAudio';
 import { ContextMenu } from './ContextMenu';
 import type { ContextMenuEntry } from './ContextMenu';
 import { AppIcon, AppUsbDriveIcon } from './OSIcons';
+import { ScaryGlitchOverlay } from './ScaryGlitchOverlay';
 import { StartMenu } from './StartMenu';
 import { Taskbar } from './Taskbar';
 import { WindowFrame } from './WindowFrame';
@@ -126,12 +132,50 @@ export function Desktop({
     createInitialTerminalSession(),
   );
   const [cmdDraft, setCmdDraft] = useState('');
+  const [isGlitchActive, setIsGlitchActive] = useState(false);
+  const glitchTimerRef = useRef<number | null>(null);
+  const stopScaryAudioRef = useRef<(() => void) | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
     shortcutAppId: AppId | null;
     isUsbShortcut?: boolean;
   } | null>(null);
+
+  const stopGlitchSequence = useCallback(() => {
+    if (glitchTimerRef.current !== null) {
+      window.clearTimeout(glitchTimerRef.current);
+      glitchTimerRef.current = null;
+    }
+    if (stopScaryAudioRef.current) {
+      stopScaryAudioRef.current();
+      stopScaryAudioRef.current = null;
+    }
+    setIsGlitchActive(false);
+  }, []);
+
+  const triggerGlitchSequence = useCallback(() => {
+    stopGlitchSequence();
+    setIsStartOpen(false);
+    setContextMenu(null);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    stopScaryAudioRef.current = startScaryAudioSequence(
+      SCARY_GLITCH_DURATION_MS,
+      settings.volume,
+    );
+    setIsGlitchActive(true);
+    glitchTimerRef.current = window.setTimeout(() => {
+      stopGlitchSequence();
+    }, SCARY_GLITCH_DURATION_MS);
+  }, [settings.volume, stopGlitchSequence]);
+
+  useEffect(() => {
+    return () => {
+      stopGlitchSequence();
+    };
+  }, [stopGlitchSequence]);
 
   useEffect(() => {
     setBgFailed(false);
@@ -145,6 +189,10 @@ export function Desktop({
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
+      if (isGlitchActive) {
+        return;
+      }
+
       if (e.key === 'Escape') {
         setIsStartOpen(false);
         setContextMenu(null);
@@ -184,7 +232,7 @@ export function Desktop({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [selectedShortcut, activeWindowId, isStartOpen, onOpenApp, onConnectUsb]);
+  }, [isGlitchActive, selectedShortcut, activeWindowId, isStartOpen, onOpenApp, onConnectUsb]);
 
   const folderCount = useMemo(
     () =>
@@ -321,10 +369,13 @@ export function Desktop({
         {DESKTOP_SHORTCUTS.map((appId) => {
           const def = APP_DEFINITIONS[appId];
           const isSelected = selectedShortcut === appId;
+          const isUnavailable = appId === 'browser' && !BROWSER_ENABLED;
           return (
             <button
               key={appId}
               type="button"
+              title={isUnavailable ? 'Currently unavailable' : undefined}
+              aria-disabled={isUnavailable || undefined}
               onPointerDown={(e) => {
                 e.stopPropagation();
                 setSelectedShortcut(appId);
@@ -343,6 +394,8 @@ export function Desktop({
                 setContextMenu({ x: e.clientX, y: e.clientY, shortcutAppId: appId });
               }}
               className={`w-[86px] px-1.5 py-2.5 rounded-lg flex flex-col items-center gap-1.5 border transition-colors cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+                isUnavailable ? 'opacity-60' : ''
+              } ${
                 isSelected
                   ? isLightWallpaper
                     ? 'bg-slate-900/14 border-slate-900/22 backdrop-blur-[4px]'
@@ -451,6 +504,7 @@ export function Desktop({
           {win.appId === 'video-player' && (
             <VideoPlayerApp
               videoId={win.payload?.videoId}
+              replayNonce={win.payload?.navNonce}
               initialVolume={settings.volume}
               onClose={() => onCloseWindow(win.id)}
               onUpdateTitle={(title) => onUpdateWindowTitle(win.id, title)}
@@ -466,7 +520,7 @@ export function Desktop({
             />
           )}
 
-          {win.appId === 'browser' && <BrowserApp />}
+          {win.appId === 'browser' && BROWSER_ENABLED && <BrowserApp />}
 
           {win.appId === 'notes' && (
             <NotesApp
@@ -495,9 +549,20 @@ export function Desktop({
               isActiveWindow={activeWindowId === win.id}
               onDraftChange={setCmdDraft}
               onSubmitCommand={(rawInput) => {
-                const { nextSession, redirectUrl } = processCommand(rawInput, cmdSession);
+                const { nextSession, redirectUrl, videoId, triggerGlitch } = processCommand(
+                  rawInput,
+                  cmdSession,
+                );
                 setCmdSession(nextSession);
                 setCmdDraft('');
+                if (triggerGlitch === 'odin') {
+                  triggerGlitchSequence();
+                  return;
+                }
+                if (videoId) {
+                  onOpenVideo(videoId);
+                  return;
+                }
                 if (redirectUrl) {
                   try {
                     if (window.top && window.top !== window.self) {
@@ -584,6 +649,8 @@ export function Desktop({
           onUpdateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })
         }
       />
+
+      {isGlitchActive && <ScaryGlitchOverlay />}
     </div>
   );
 }

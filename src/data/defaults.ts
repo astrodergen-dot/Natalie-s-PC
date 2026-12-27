@@ -5,11 +5,16 @@ import {
 import { assetUrl } from '../utils/assetUrl';
 import type { AppDefinition, FSNode, NoteItem, OSSettings, WallpaperPreset } from '../types/os';
 
+export const NATALIE_AVATAR_RAW_PATH = '/assets/aistudio/Natalie_dd0a6b26.png';
+export const NATALIE_AVATAR_IMG_CLASS =
+  'w-full h-full object-cover object-top scale-[2.6] origin-[52%_21.5%]';
+export const NATALIE_AVATAR_BG_CLASS = 'bg-[#f4efe9]';
+
 export const USER_PROFILE = {
   fullName: 'Natalie Velez',
   firstName: 'Natalie',
   deviceName: 'Natalie-PC',
-  avatarUrl: assetUrl('/assets/aistudio/image_caf51aa1.png'),
+  avatarUrl: assetUrl(NATALIE_AVATAR_RAW_PATH),
   accountType: 'Local Account',
   passwordExact: 'Lumalee',
 };
@@ -21,6 +26,7 @@ export const USB_VIDEOS_FOLDER_ID = 'usb-videos';
 export const STORAGE_KEY = 'natalie_velez_os_v1';
 export const USB_SESSION_KEY = 'natalie_velez_usb_connected_v1';
 export const STATE_VERSION = 1;
+export const BROWSER_ENABLED = false;
 
 export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   {

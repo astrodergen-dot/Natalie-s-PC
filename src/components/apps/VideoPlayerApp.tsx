@@ -18,6 +18,7 @@ import {
   CLOUDFLARE_R2_BASE_URL,
   cloudflareVideos,
   detectVideoPlaybackKind,
+  findCloudVideoById,
   getVideoExtension,
   resolveVideoUrl,
   toCloudflareStreamIframeUrl,
@@ -25,6 +26,7 @@ import {
 
 interface VideoPlayerAppProps {
   videoId?: string;
+  replayNonce?: number;
   initialVolume: number;
   onClose: () => void;
   onUpdateTitle: (title: string) => void;
@@ -44,12 +46,13 @@ function formatTime(seconds: number): string {
 
 export function VideoPlayerApp({
   videoId,
+  replayNonce,
   initialVolume,
   onClose,
   onUpdateTitle,
 }: VideoPlayerAppProps) {
   const video = useMemo(
-    () => cloudflareVideos.find((v) => v.id === videoId) ?? cloudflareVideos[0] ?? null,
+    () => findCloudVideoById(videoId) ?? cloudflareVideos[0] ?? null,
     [videoId],
   );
 
@@ -158,7 +161,7 @@ export function VideoPlayerApp({
         hlsRef.current = null;
       }
     };
-  }, [video, isCorrupted, resolvedUrl, playbackKind, retryTick]);
+  }, [video, isCorrupted, resolvedUrl, playbackKind, retryTick, replayNonce]);
 
   // Keep DOM audio volume synced
   useEffect(() => {

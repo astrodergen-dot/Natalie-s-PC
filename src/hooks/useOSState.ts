@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   APP_DEFINITIONS,
+  BROWSER_ENABLED,
   DEFAULT_SETTINGS,
   ROOT_FOLDER_ID,
   STATE_VERSION,
@@ -11,7 +12,7 @@ import {
   createInitialFSNodes,
   createInitialNotes,
 } from '../data/defaults';
-import { cloudflareVideos } from '../config/cloudflareVideos';
+import { findCloudVideoById } from '../config/cloudflareVideos';
 import type {
   AppId,
   FSNode,
@@ -249,6 +250,12 @@ export function useOSState() {
 
   const openApp = useCallback(
     (appId: AppId, payload?: WindowPayload) => {
+      if (appId === 'browser' && !BROWSER_ENABLED) {
+        notify('Internet Browser is currently unavailable.', 'neutral', {
+          title: 'Internet Browser',
+        });
+        return;
+      }
       const def = APP_DEFINITIONS[appId];
       setWindows((prev) => {
         if (def.singleton) {
@@ -292,7 +299,7 @@ export function useOSState() {
         return [...prev, win];
       });
     },
-    [nextZ],
+    [nextZ, notify],
   );
 
   const closeWindow = useCallback((windowId: string) => {
@@ -459,7 +466,7 @@ export function useOSState() {
 
   const openVideo = useCallback(
     (videoId: string) => {
-      const video = cloudflareVideos.find((v) => v.id === videoId);
+      const video = findCloudVideoById(videoId);
       const title = video ? `${video.name} — Video Player` : 'Video Player';
       openApp('video-player', { videoId, navNonce: Date.now() });
       setWindows((prev) =>

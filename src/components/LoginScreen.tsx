@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowRight, Eye, EyeOff, Lock, Wifi } from 'lucide-react';
-import { USER_PROFILE } from '../data/defaults';
+import {
+  NATALIE_AVATAR_BG_CLASS,
+  NATALIE_AVATAR_IMG_CLASS,
+  USER_PROFILE,
+} from '../data/defaults';
 import type { WallpaperPreset } from '../types/os';
 
 interface LoginScreenProps {
@@ -104,14 +108,18 @@ export function LoginScreen({ wallpaper, onUnlock }: LoginScreenProps) {
         {/* Center login prompt */}
         <div className="flex flex-col items-center -mt-4">
           {/* Avatar */}
-          <div className="w-28 h-28 md:w-32 md:h-32 rounded-full overflow-hidden ring-2 ring-white/45 shadow-2xl bg-slate-800/70 flex items-center justify-center">
+          <div
+            className={`w-28 h-28 md:w-32 md:h-32 rounded-full overflow-hidden ring-2 ring-white/45 shadow-2xl flex items-center justify-center ${
+              !avatarFailed ? NATALIE_AVATAR_BG_CLASS : 'bg-slate-800/70'
+            }`}
+          >
             {!avatarFailed ? (
               <img
                 src={USER_PROFILE.avatarUrl}
                 alt={USER_PROFILE.fullName}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarFailed(true)}
-                className="w-full h-full object-cover object-top scale-105"
+                className={NATALIE_AVATAR_IMG_CLASS}
               />
             ) : (
               <span className="text-3xl font-semibold text-white/95 tracking-tight">NV</span>

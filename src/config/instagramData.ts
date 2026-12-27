@@ -113,7 +113,7 @@ export const INSTAGRAM_USERS: Record<string, InstagramUser> = {
     id: 'natalie',
     username: 'natalie.velez',
     displayName: 'Natalie Velez',
-    avatarUrl: '/assets/aistudio/image_caf51aa1.png',
+    avatarUrl: '/assets/aistudio/Natalie_dd0a6b26.png',
     avatarColor: '#7c2d12',
     initials: 'NV',
   },

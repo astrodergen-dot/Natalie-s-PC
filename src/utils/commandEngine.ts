@@ -1,3 +1,5 @@
+import { ONLY_HIM_VIDEO_ID } from '../config/cloudflareVideos';
+
 export const CMD_DEFAULT_CWD = 'C:\\Users\\Natalie';
 export const CMD_DEFAULT_PROMPT = `${CMD_DEFAULT_CWD}>`;
 
@@ -35,11 +37,15 @@ export interface CommandResult {
   nextCwd?: string;
   nextPrompt?: string;
   redirectUrl?: string;
+  videoId?: string;
+  triggerGlitch?: 'odin';
 }
 
 export interface ProcessCommandOutcome {
   nextSession: TerminalSessionState;
   redirectUrl?: string;
+  videoId?: string;
+  triggerGlitch?: 'odin';
 }
 
 export type CommandHandler = (context: CommandExecutionContext) => CommandResult | void;
@@ -65,6 +71,26 @@ export function createInitialTerminalSession(): TerminalSessionState {
 }
 
 const JANE_REDIRECT_URL = 'https://www.letras.com/the-long-faces/jane/significado.html';
+const RICKROLL_REDIRECT_URL = 'https://youtu.be/QDia3e12czc?si=C3ztYCMRy9F_wmGe';
+
+const ONLY_HIM_PHRASES = new Set(['david', 'ashwood', 'wolf', 'david ashwood']);
+const ODIN_GLITCH_PHRASES = new Set(['odin', 'daschund', 'dog', 'sausage', 'salchicha']);
+const RICKROLL_PHRASES = new Set([
+  'lore',
+  'answers',
+  'truth',
+  'explained',
+  'backstory',
+  'canon',
+  'revelation',
+  'rick',
+  'roll',
+  'rickroll',
+  'troll',
+  'lol',
+  'lmao',
+  'analysis',
+]);
 
 /**
  * Registered Command Prompt commands.
@@ -112,6 +138,40 @@ export function processCommand(
     };
   }
 
+  const normalizedPhrase = trimmed.toLowerCase().replace(/\s+/g, ' ');
+  if (ONLY_HIM_PHRASES.has(normalizedPhrase)) {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      videoId: ONLY_HIM_VIDEO_ID,
+    };
+  }
+
+  if (ODIN_GLITCH_PHRASES.has(normalizedPhrase)) {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      triggerGlitch: 'odin',
+    };
+  }
+
+  if (RICKROLL_PHRASES.has(normalizedPhrase)) {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      redirectUrl: RICKROLL_REDIRECT_URL,
+    };
+  }
+
   const registry = options.registry ?? DEFAULT_COMMAND_REGISTRY;
   const parts = trimmed.split(/\s+/);
   const command = parts[0].toLowerCase();
@@ -153,6 +213,7 @@ export function processCommand(
         commandHistory: nextCommandHistory,
       },
       redirectUrl: result.redirectUrl,
+      videoId: result.videoId,
     };
   }
 
@@ -170,5 +231,6 @@ export function processCommand(
       commandHistory: nextCommandHistory,
     },
     redirectUrl: result.redirectUrl,
+    videoId: result.videoId,
   };
 }

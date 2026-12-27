@@ -18,6 +18,11 @@ import {
 } from 'lucide-react';
 import { assetUrl } from '../../utils/assetUrl';
 import {
+  NATALIE_AVATAR_BG_CLASS,
+  NATALIE_AVATAR_IMG_CLASS,
+  NATALIE_AVATAR_RAW_PATH,
+} from '../../data/defaults';
+import {
   POPULAR_COMMUNITIES,
   REDDIT_COMMENTS,
   REDDIT_POST,
@@ -204,12 +209,16 @@ function UserAvatar({
   }
   if (username === 'natalie.velez') {
     return (
-      <img
-        src={assetUrl('/assets/aistudio/image_caf51aa1.png')}
-        alt="u/natalie.velez"
-        referrerPolicy="no-referrer"
-        className={`${sizeClass} rounded-full object-cover object-top shrink-0`}
-      />
+      <span
+        className={`${sizeClass} rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center ${NATALIE_AVATAR_BG_CLASS}`}
+      >
+        <img
+          src={assetUrl(NATALIE_AVATAR_RAW_PATH)}
+          alt="u/natalie.velez"
+          referrerPolicy="no-referrer"
+          className={NATALIE_AVATAR_IMG_CLASS}
+        />
+      </span>
     );
   }
   const color = REDDIT_USERS[username]?.avatarColor ?? '#334155';

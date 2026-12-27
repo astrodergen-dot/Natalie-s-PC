@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Lock, Search } from 'lucide-react';
-import { APP_DEFINITIONS, DESKTOP_SHORTCUTS, ROOT_FOLDER_ID, USER_PROFILE } from '../data/defaults';
+import {
+  APP_DEFINITIONS,
+  BROWSER_ENABLED,
+  DESKTOP_SHORTCUTS,
+  NATALIE_AVATAR_BG_CLASS,
+  NATALIE_AVATAR_IMG_CLASS,
+  ROOT_FOLDER_ID,
+  USER_PROFILE,
+} from '../data/defaults';
 import type { AppId, FSNode } from '../types/os';
 import { AppIcon, FolderIcon } from './OSIcons';
 
@@ -64,15 +72,20 @@ export function StartMenu({
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
               {filteredApps.map((appId) => {
                 const def = APP_DEFINITIONS[appId];
+                const isUnavailable = appId === 'browser' && !BROWSER_ENABLED;
                 return (
                   <button
                     key={appId}
                     type="button"
+                    title={isUnavailable ? 'Currently unavailable' : undefined}
+                    aria-disabled={isUnavailable || undefined}
                     onClick={() => {
                       onOpenApp(appId);
                       onClose();
                     }}
-                    className="flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-xl hover:bg-slate-900/6 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                    className={`flex flex-col items-center justify-center gap-1.5 py-3 px-1.5 rounded-xl hover:bg-slate-900/6 dark:hover:bg-white/10 transition-colors cursor-pointer ${
+                      isUnavailable ? 'opacity-55' : ''
+                    }`}
                   >
                     <AppIcon
                       appId={appId}
@@ -129,14 +142,18 @@ export function StartMenu({
           }}
           className="flex items-center gap-2.5 px-2 py-1 rounded-lg hover:bg-slate-900/6 dark:hover:bg-white/10 transition-colors cursor-pointer"
         >
-          <div className="w-7 h-7 rounded-full overflow-hidden bg-slate-700 flex items-center justify-center shrink-0">
+          <div
+            className={`w-7 h-7 rounded-full overflow-hidden flex items-center justify-center shrink-0 ${
+              !avatarFailed ? NATALIE_AVATAR_BG_CLASS : 'bg-slate-700'
+            }`}
+          >
             {!avatarFailed ? (
               <img
                 src={USER_PROFILE.avatarUrl}
                 alt={USER_PROFILE.fullName}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarFailed(true)}
-                className="w-full h-full object-cover object-top scale-105"
+                className={NATALIE_AVATAR_IMG_CLASS}
               />
             ) : (
               <span className="text-[11px] font-semibold text-white">NV</span>

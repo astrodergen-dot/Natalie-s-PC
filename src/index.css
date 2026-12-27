@@ -242,6 +242,56 @@
   animation: cmd-cursor-bg 1.06s steps(1, end) infinite;
 }
 
+@keyframes scary-shake {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  10% {
+    transform: translate3d(-12px, 6px, 0) rotate(-0.8deg);
+  }
+  20% {
+    transform: translate3d(14px, -9px, 0) rotate(1.1deg);
+  }
+  30% {
+    transform: translate3d(-8px, -11px, 0) rotate(-0.6deg);
+  }
+  40% {
+    transform: translate3d(10px, 8px, 0) rotate(0.9deg);
+  }
+  50% {
+    transform: translate3d(-15px, -3px, 0) rotate(-1.2deg);
+  }
+  60% {
+    transform: translate3d(11px, 12px, 0) rotate(0.7deg);
+  }
+  70% {
+    transform: translate3d(-9px, 7px, 0) rotate(-0.9deg);
+  }
+  80% {
+    transform: translate3d(13px, -6px, 0) rotate(1deg);
+  }
+  90% {
+    transform: translate3d(-6px, 9px, 0) rotate(-0.5deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.animate-scary-shake {
+  animation: scary-shake 220ms steps(2, end) infinite;
+}
+
+.scary-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.55) 0px,
+    rgba(0, 0, 0, 0.55) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-window-open,
   .animate-menu-pop,

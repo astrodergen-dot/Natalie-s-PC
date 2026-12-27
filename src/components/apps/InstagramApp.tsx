@@ -20,6 +20,11 @@ import {
 } from 'lucide-react';
 import { assetUrl } from '../../utils/assetUrl';
 import {
+  NATALIE_AVATAR_BG_CLASS,
+  NATALIE_AVATAR_IMG_CLASS,
+  NATALIE_AVATAR_RAW_PATH,
+} from '../../data/defaults';
+import {
   CURRENT_IG_USER_ID,
   INSTAGRAM_STORAGE_KEY,
   INSTAGRAM_USERS,
@@ -152,12 +157,15 @@ function IGAvatar({
   }, [user.avatarUrl]);
 
   const showImg = Boolean(user.avatarUrl) && !failed;
+  const isNatalieAvatar = showImg && user.avatarUrl === NATALIE_AVATAR_RAW_PATH;
   return (
     <div
       className={`${sizeClass} rounded-full overflow-hidden shrink-0 flex items-center justify-center font-semibold text-white select-none ${
+        isNatalieAvatar ? NATALIE_AVATAR_BG_CLASS : ''
+      } ${
         ring ? 'ring-2 ring-slate-200 dark:ring-white/15 ring-offset-2 ring-offset-white dark:ring-offset-[#0b0d11]' : ''
       }`}
-      style={{ backgroundColor: user.avatarColor }}
+      style={isNatalieAvatar ? undefined : { backgroundColor: user.avatarColor }}
     >
       {showImg ? (
         <img
@@ -165,7 +173,7 @@ function IGAvatar({
           alt={user.displayName}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="w-full h-full object-cover object-top"
+          className={isNatalieAvatar ? NATALIE_AVATAR_IMG_CLASS : 'w-full h-full object-cover object-top'}
         />
       ) : (
         <span className={textClass}>{user.initials}</span>

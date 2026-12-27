@@ -252,3 +252,30 @@ export const cloudflareVideos: CloudflareVideoEntry[] = [
     corrupted: false,
   },
 ];
+
+export const ONLY_HIM_VIDEO_ID = 'cmd-only-him';
+
+/**
+ * Cloud videos triggered directly (e.g. via Command Prompt) that do NOT appear
+ * in any File Explorer or USB Drive folders.
+ */
+export const hiddenCloudVideos: CloudflareVideoEntry[] = [
+  {
+    id: ONLY_HIM_VIDEO_ID,
+    name: 'OnlyHim',
+    url: buildR2Url('OnlyHim.mp4'),
+    extension: 'mp4',
+    thumbnail: '',
+    duration: '',
+    corrupted: false,
+  },
+];
+
+export function findCloudVideoById(videoId?: string): CloudflareVideoEntry | undefined {
+  if (!videoId) return undefined;
+  return (
+    cloudflareVideos.find((v) => v.id === videoId) ??
+    hiddenCloudVideos.find((v) => v.id === videoId)
+  );
+}
+

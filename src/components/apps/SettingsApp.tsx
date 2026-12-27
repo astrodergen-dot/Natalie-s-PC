@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Check, Image, Moon, RotateCcw, Sun, User } from 'lucide-react';
-import { USER_PROFILE, WALLPAPER_PRESETS } from '../../data/defaults';
+import {
+  NATALIE_AVATAR_BG_CLASS,
+  NATALIE_AVATAR_IMG_CLASS,
+  USER_PROFILE,
+  WALLPAPER_PRESETS,
+} from '../../data/defaults';
 import type { OSSettings, ThemeMode } from '../../types/os';
 
 interface SettingsAppProps {
@@ -35,14 +40,18 @@ export function SettingsApp({
       {/* Sidebar */}
       <aside className="w-[186px] sm:w-[216px] shrink-0 border-r border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-[#10151e] p-3 flex flex-col gap-1">
         <div className="flex items-center gap-2.5 px-2 py-2.5 mb-2">
-          <div className="w-9 h-9 rounded-full overflow-hidden bg-slate-700 flex items-center justify-center shrink-0">
+          <div
+            className={`w-9 h-9 rounded-full overflow-hidden flex items-center justify-center shrink-0 ${
+              !avatarFailed ? NATALIE_AVATAR_BG_CLASS : 'bg-slate-700'
+            }`}
+          >
             {!avatarFailed ? (
               <img
                 src={USER_PROFILE.avatarUrl}
                 alt={USER_PROFILE.fullName}
                 referrerPolicy="no-referrer"
                 onError={() => setAvatarFailed(true)}
-                className="w-full h-full object-cover object-top scale-105"
+                className={NATALIE_AVATAR_IMG_CLASS}
               />
             ) : (
               <span className="text-[12px] font-semibold text-white">NV</span>
@@ -201,14 +210,18 @@ export function SettingsApp({
             </div>
 
             <div className="flex items-center gap-4 pb-6 border-b border-slate-200 dark:border-white/10">
-              <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-700 flex items-center justify-center shrink-0">
+              <div
+                className={`w-16 h-16 rounded-full overflow-hidden flex items-center justify-center shrink-0 ${
+                  !avatarFailed ? NATALIE_AVATAR_BG_CLASS : 'bg-slate-700'
+                }`}
+              >
                 {!avatarFailed ? (
                   <img
                     src={USER_PROFILE.avatarUrl}
                     alt={USER_PROFILE.fullName}
                     referrerPolicy="no-referrer"
                     onError={() => setAvatarFailed(true)}
-                    className="w-full h-full object-cover object-top scale-105"
+                    className={NATALIE_AVATAR_IMG_CLASS}
                   />
                 ) : (
                   <span className="text-lg font-semibold text-white">NV</span>

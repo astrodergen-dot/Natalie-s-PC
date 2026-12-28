@@ -57,6 +57,7 @@ export interface WallpaperPreset {
   src: string;
   fallbackGradient: string;
   iconLabelTone: 'light' | 'dark';
+  fit?: 'cover' | 'contain';
 }
 
 export interface OSSettings {

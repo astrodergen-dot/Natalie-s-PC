@@ -254,6 +254,11 @@ export const cloudflareVideos: CloudflareVideoEntry[] = [
 ];
 
 export const ONLY_HIM_VIDEO_ID = 'cmd-only-him';
+export const JOSUAN_VIDEO_ID = 'cmd-josuan';
+export const TORN_VIDEO_ID = 'cmd-torn';
+export const FREEBIRD_YRAM_VIDEO_ID = 'cmd-freebird-yram';
+export const CRIMINAL_VIDEO_ID = 'cmd-criminal';
+export const LOVE_VIDEO_ID = 'cmd-love';
 
 /**
  * Cloud videos triggered directly (e.g. via Command Prompt) that do NOT appear
@@ -264,6 +269,51 @@ export const hiddenCloudVideos: CloudflareVideoEntry[] = [
     id: ONLY_HIM_VIDEO_ID,
     name: 'OnlyHim',
     url: buildR2Url('OnlyHim.mp4'),
+    extension: 'mp4',
+    thumbnail: '',
+    duration: '',
+    corrupted: false,
+  },
+  {
+    id: JOSUAN_VIDEO_ID,
+    name: 'Josuan',
+    url: buildR2Url('Josuan.mp4'),
+    extension: 'mp4',
+    thumbnail: '',
+    duration: '',
+    corrupted: false,
+  },
+  {
+    id: TORN_VIDEO_ID,
+    name: 'Torn',
+    url: buildR2Url('Torn.mp4'),
+    extension: 'mp4',
+    thumbnail: '',
+    duration: '',
+    corrupted: false,
+  },
+  {
+    id: FREEBIRD_YRAM_VIDEO_ID,
+    name: 'Freebird_Yram',
+    url: buildR2Url('Freebird_Yram.mp4'),
+    extension: 'mp4',
+    thumbnail: '',
+    duration: '',
+    corrupted: false,
+  },
+  {
+    id: CRIMINAL_VIDEO_ID,
+    name: 'Criminal',
+    url: buildR2Url('Criminal.mp4'),
+    extension: 'mp4',
+    thumbnail: '',
+    duration: '',
+    corrupted: false,
+  },
+  {
+    id: LOVE_VIDEO_ID,
+    name: 'Love',
+    url: buildR2Url('Love.mp4'),
     extension: 'mp4',
     thumbnail: '',
     duration: '',

@@ -367,7 +367,9 @@ export function Desktop({
           alt={wallpaper.name}
           referrerPolicy="no-referrer"
           onError={() => setBgFailed(true)}
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-500"
+          className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-500 ${
+            wallpaper.fit === 'contain' ? 'object-contain object-bottom' : 'object-cover'
+          }`}
         />
       )}
 
@@ -572,6 +574,7 @@ export function Desktop({
                   videoId,
                   triggerGlitch,
                   triggerMemorial,
+                  setWallpaperId,
                   closeTab,
                 } = processCommand(rawInput, cmdSession);
                 setCmdSession(nextSession);
@@ -587,6 +590,10 @@ export function Desktop({
                       window.location.replace('about:blank');
                     }
                   }, 100);
+                  return;
+                }
+                if (setWallpaperId) {
+                  onUpdateSettings({ wallpaperId: setWallpaperId });
                   return;
                 }
                 if (triggerGlitch === 'odin') {

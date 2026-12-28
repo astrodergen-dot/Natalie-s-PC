@@ -1,13 +1,12 @@
 import { Desktop } from './components/Desktop';
 import { LoginScreen } from './components/LoginScreen';
-import { WALLPAPER_PRESETS } from './data/defaults';
+import { findWallpaperById } from './data/defaults';
 import { useOSState } from './hooks/useOSState';
 
 export default function App() {
   const os = useOSState();
 
-  const activeWallpaper =
-    WALLPAPER_PRESETS.find((w) => w.id === os.settings.wallpaperId) ?? WALLPAPER_PRESETS[0];
+  const activeWallpaper = findWallpaperById(os.settings.wallpaperId);
 
   if (!os.isUnlocked) {
     return <LoginScreen wallpaper={activeWallpaper} onUnlock={os.unlockSession} />;

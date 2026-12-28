@@ -1,4 +1,12 @@
-import { ONLY_HIM_VIDEO_ID } from '../config/cloudflareVideos';
+import {
+  CRIMINAL_VIDEO_ID,
+  FREEBIRD_YRAM_VIDEO_ID,
+  JOSUAN_VIDEO_ID,
+  LOVE_VIDEO_ID,
+  ONLY_HIM_VIDEO_ID,
+  TORN_VIDEO_ID,
+} from '../config/cloudflareVideos';
+import { MARIE_WALLPAPER_ID } from '../data/defaults';
 
 export const CMD_DEFAULT_CWD = 'C:\\Users\\Natalie';
 export const CMD_DEFAULT_PROMPT = `${CMD_DEFAULT_CWD}>`;
@@ -40,6 +48,7 @@ export interface CommandResult {
   videoId?: string;
   triggerGlitch?: 'odin';
   triggerMemorial?: 'jeb';
+  setWallpaperId?: string;
   closeTab?: boolean;
 }
 
@@ -49,6 +58,7 @@ export interface ProcessCommandOutcome {
   videoId?: string;
   triggerGlitch?: 'odin';
   triggerMemorial?: 'jeb';
+  setWallpaperId?: string;
   closeTab?: boolean;
 }
 
@@ -77,7 +87,33 @@ export function createInitialTerminalSession(): TerminalSessionState {
 const JANE_REDIRECT_URL = 'https://www.letras.com/the-long-faces/jane/significado.html';
 const RICKROLL_REDIRECT_URL = 'https://youtu.be/QDia3e12czc?si=C3ztYCMRy9F_wmGe';
 
-const ONLY_HIM_PHRASES = new Set(['david', 'ashwood', 'wolf', 'david ashwood']);
+const VIDEO_TRIGGER_MAP: Record<string, string> = {
+  // OnlyHim.mp4
+  david: ONLY_HIM_VIDEO_ID,
+  ashwood: ONLY_HIM_VIDEO_ID,
+  wolf: ONLY_HIM_VIDEO_ID,
+  'david ashwood': ONLY_HIM_VIDEO_ID,
+  // Josuan.mp4
+  josuan: JOSUAN_VIDEO_ID,
+  abuse: JOSUAN_VIDEO_ID,
+  // Torn.mp4
+  tornado: TORN_VIDEO_ID,
+  tornadoes: TORN_VIDEO_ID,
+  indio: TORN_VIDEO_ID,
+  seba: TORN_VIDEO_ID,
+  sebastian: TORN_VIDEO_ID,
+  // Freebird_Yram.mp4
+  daiki: FREEBIRD_YRAM_VIDEO_ID,
+  car: FREEBIRD_YRAM_VIDEO_ID,
+  freebird: FREEBIRD_YRAM_VIDEO_ID,
+  yram: FREEBIRD_YRAM_VIDEO_ID,
+  // Criminal.mp4
+  alfredo: CRIMINAL_VIDEO_ID,
+  pasta: CRIMINAL_VIDEO_ID,
+  criminal: CRIMINAL_VIDEO_ID,
+  // Love.mp4
+  love: LOVE_VIDEO_ID,
+};
 const ODIN_GLITCH_PHRASES = new Set(['odin', 'daschund', 'dog', 'sausage', 'salchicha']);
 const RICKROLL_PHRASES = new Set([
   'lore',
@@ -110,6 +146,13 @@ const JEB_MEMORIAL_PHRASES = new Set([
   'black',
   'bird',
   'black bird',
+]);
+const MARIE_WALLPAPER_PHRASES = new Set([
+  'marie',
+  'marie leroux',
+  'leroux',
+  'wife',
+  'warframe',
 ]);
 
 /**
@@ -159,14 +202,17 @@ export function processCommand(
   }
 
   const normalizedPhrase = trimmed.toLowerCase().replace(/\s+/g, ' ');
-  if (ONLY_HIM_PHRASES.has(normalizedPhrase)) {
+  const matchedVideoId = Object.prototype.hasOwnProperty.call(VIDEO_TRIGGER_MAP, normalizedPhrase)
+    ? VIDEO_TRIGGER_MAP[normalizedPhrase]
+    : undefined;
+  if (matchedVideoId) {
     return {
       nextSession: {
         ...session,
         history: nextHistory,
         commandHistory: nextCommandHistory,
       },
-      videoId: ONLY_HIM_VIDEO_ID,
+      videoId: matchedVideoId,
     };
   }
 
@@ -211,6 +257,17 @@ export function processCommand(
         commandHistory: nextCommandHistory,
       },
       triggerMemorial: 'jeb',
+    };
+  }
+
+  if (MARIE_WALLPAPER_PHRASES.has(normalizedPhrase)) {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      setWallpaperId: MARIE_WALLPAPER_ID,
     };
   }
 

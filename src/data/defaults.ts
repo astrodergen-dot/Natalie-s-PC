@@ -63,6 +63,32 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   },
 ];
 
+export const MARIE_WALLPAPER_ID = 'hidden-marie-leroux';
+
+/**
+ * Wallpapers triggered via Command Prompt that intentionally do not appear
+ * in the Settings wallpaper picker.
+ */
+export const HIDDEN_WALLPAPER_PRESETS: WallpaperPreset[] = [
+  {
+    id: MARIE_WALLPAPER_ID,
+    name: 'Marie Leroux',
+    subtitle: 'Hidden wallpaper',
+    src: assetUrl('/assets/aistudio/44j2ohuc4j6g1_c92b04a3.png'),
+    fallbackGradient: '#cdb8ff',
+    iconLabelTone: 'light',
+    fit: 'contain',
+  },
+];
+
+export function findWallpaperById(id: string): WallpaperPreset {
+  return (
+    WALLPAPER_PRESETS.find((w) => w.id === id) ??
+    HIDDEN_WALLPAPER_PRESETS.find((w) => w.id === id) ??
+    WALLPAPER_PRESETS[0]
+  );
+}
+
 export const APP_DEFINITIONS: Record<AppDefinition['id'], AppDefinition> = {
   files: {
     id: 'files',

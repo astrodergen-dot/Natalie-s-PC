@@ -39,6 +39,7 @@ export interface CommandResult {
   redirectUrl?: string;
   videoId?: string;
   triggerGlitch?: 'odin';
+  triggerMemorial?: 'jeb';
   closeTab?: boolean;
 }
 
@@ -47,6 +48,7 @@ export interface ProcessCommandOutcome {
   redirectUrl?: string;
   videoId?: string;
   triggerGlitch?: 'odin';
+  triggerMemorial?: 'jeb';
   closeTab?: boolean;
 }
 
@@ -94,6 +96,21 @@ const RICKROLL_PHRASES = new Set([
   'analysis',
 ]);
 const CLOSE_TAB_PHRASES = new Set(['monty', 'montrovi', 'ferali', 'alpha']);
+const JEB_MEMORIAL_PHRASES = new Set([
+  'jeb',
+  'jebby',
+  'jeb whistleflare',
+  'whistleflare',
+  'lover',
+  'music',
+  'death',
+  'funeral',
+  'raven',
+  'feather',
+  'black',
+  'bird',
+  'black bird',
+]);
 
 /**
  * Registered Command Prompt commands.
@@ -183,6 +200,17 @@ export function processCommand(
         commandHistory: nextCommandHistory,
       },
       closeTab: true,
+    };
+  }
+
+  if (JEB_MEMORIAL_PHRASES.has(normalizedPhrase)) {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      triggerMemorial: 'jeb',
     };
   }
 

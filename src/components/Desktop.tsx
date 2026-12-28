@@ -32,11 +32,14 @@ import {
 } from '../utils/commandEngine';
 import type { TerminalSessionState } from '../utils/commandEngine';
 import {
+  JEB_MEMORIAL_DURATION_MS,
   SCARY_GLITCH_DURATION_MS,
   startScaryAudioSequence,
+  startWeirdAudioOnce,
 } from '../utils/scaryAudio';
 import { ContextMenu } from './ContextMenu';
 import type { ContextMenuEntry } from './ContextMenu';
+import { JebMemorialOverlay } from './JebMemorialOverlay';
 import { AppIcon, AppUsbDriveIcon } from './OSIcons';
 import { ScaryGlitchOverlay } from './ScaryGlitchOverlay';
 import { StartMenu } from './StartMenu';
@@ -132,9 +135,9 @@ export function Desktop({
     createInitialTerminalSession(),
   );
   const [cmdDraft, setCmdDraft] = useState('');
-  const [isGlitchActive, setIsGlitchActive] = useState(false);
-  const glitchTimerRef = useRef<number | null>(null);
-  const stopScaryAudioRef = useRef<(() => void) | null>(null);
+  const [activeOverlay, setActiveOverlay] = useState<'none' | 'odin' | 'jeb'>('none');
+  const overlayTimerRef = useRef<number | null>(null);
+  const stopOverlayAudioRef = useRef<(() => void) | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -142,40 +145,54 @@ export function Desktop({
     isUsbShortcut?: boolean;
   } | null>(null);
 
-  const stopGlitchSequence = useCallback(() => {
-    if (glitchTimerRef.current !== null) {
-      window.clearTimeout(glitchTimerRef.current);
-      glitchTimerRef.current = null;
+  const stopActiveOverlay = useCallback(() => {
+    if (overlayTimerRef.current !== null) {
+      window.clearTimeout(overlayTimerRef.current);
+      overlayTimerRef.current = null;
     }
-    if (stopScaryAudioRef.current) {
-      stopScaryAudioRef.current();
-      stopScaryAudioRef.current = null;
+    if (stopOverlayAudioRef.current) {
+      stopOverlayAudioRef.current();
+      stopOverlayAudioRef.current = null;
     }
-    setIsGlitchActive(false);
+    setActiveOverlay('none');
   }, []);
 
   const triggerGlitchSequence = useCallback(() => {
-    stopGlitchSequence();
+    stopActiveOverlay();
     setIsStartOpen(false);
     setContextMenu(null);
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
-    stopScaryAudioRef.current = startScaryAudioSequence(
+    stopOverlayAudioRef.current = startScaryAudioSequence(
       SCARY_GLITCH_DURATION_MS,
       settings.volume,
     );
-    setIsGlitchActive(true);
-    glitchTimerRef.current = window.setTimeout(() => {
-      stopGlitchSequence();
+    setActiveOverlay('odin');
+    overlayTimerRef.current = window.setTimeout(() => {
+      stopActiveOverlay();
     }, SCARY_GLITCH_DURATION_MS);
-  }, [settings.volume, stopGlitchSequence]);
+  }, [settings.volume, stopActiveOverlay]);
+
+  const triggerJebMemorialSequence = useCallback(() => {
+    stopActiveOverlay();
+    setIsStartOpen(false);
+    setContextMenu(null);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    stopOverlayAudioRef.current = startWeirdAudioOnce(settings.volume);
+    setActiveOverlay('jeb');
+    overlayTimerRef.current = window.setTimeout(() => {
+      stopActiveOverlay();
+    }, JEB_MEMORIAL_DURATION_MS);
+  }, [settings.volume, stopActiveOverlay]);
 
   useEffect(() => {
     return () => {
-      stopGlitchSequence();
+      stopActiveOverlay();
     };
-  }, [stopGlitchSequence]);
+  }, [stopActiveOverlay]);
 
   useEffect(() => {
     setBgFailed(false);
@@ -189,7 +206,7 @@ export function Desktop({
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (isGlitchActive) {
+      if (activeOverlay !== 'none') {
         return;
       }
 
@@ -232,7 +249,7 @@ export function Desktop({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isGlitchActive, selectedShortcut, activeWindowId, isStartOpen, onOpenApp, onConnectUsb]);
+  }, [activeOverlay, selectedShortcut, activeWindowId, isStartOpen, onOpenApp, onConnectUsb]);
 
   const folderCount = useMemo(
     () =>
@@ -549,8 +566,14 @@ export function Desktop({
               isActiveWindow={activeWindowId === win.id}
               onDraftChange={setCmdDraft}
               onSubmitCommand={(rawInput) => {
-                const { nextSession, redirectUrl, videoId, triggerGlitch, closeTab } =
-                  processCommand(rawInput, cmdSession);
+                const {
+                  nextSession,
+                  redirectUrl,
+                  videoId,
+                  triggerGlitch,
+                  triggerMemorial,
+                  closeTab,
+                } = processCommand(rawInput, cmdSession);
                 setCmdSession(nextSession);
                 setCmdDraft('');
                 if (closeTab) {
@@ -568,6 +591,10 @@ export function Desktop({
                 }
                 if (triggerGlitch === 'odin') {
                   triggerGlitchSequence();
+                  return;
+                }
+                if (triggerMemorial === 'jeb') {
+                  triggerJebMemorialSequence();
                   return;
                 }
                 if (videoId) {
@@ -661,7 +688,8 @@ export function Desktop({
         }
       />
 
-      {isGlitchActive && <ScaryGlitchOverlay />}
+      {activeOverlay === 'odin' && <ScaryGlitchOverlay />}
+      {activeOverlay === 'jeb' && <JebMemorialOverlay />}
     </div>
   );
 }

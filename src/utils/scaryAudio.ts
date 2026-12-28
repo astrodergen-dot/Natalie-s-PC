@@ -2,6 +2,33 @@ import { buildR2Url } from '../config/cloudflareVideos';
 
 export const SCARY_GLITCH_DURATION_MS = 23_000;
 export const SCARY_WOMAN_URL = buildR2Url('ScaryWoman.mp3');
+export const JEB_MEMORIAL_DURATION_MS = 18_000;
+export const WEIRD_AUDIO_URL = buildR2Url('Weird.MP3');
+
+/**
+ * Plays Weird.MP3 once from Cloudflare R2.
+ * Returns a cleanup function that immediately stops and releases the audio.
+ */
+export function startWeirdAudioOnce(systemVolume = 68): () => void {
+  const volumeScale = Math.max(0, Math.min(1, systemVolume / 100));
+  const audio = new Audio(WEIRD_AUDIO_URL);
+  audio.preload = 'auto';
+  audio.loop = false;
+  audio.volume = volumeScale > 0 ? Math.min(1, Math.max(0.55, volumeScale)) : 0;
+  audio.play().catch(() => {
+    // Gracefully ignore playback rejections if blocked or unreachable
+  });
+
+  return () => {
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = '';
+    } catch {
+      // Ignore audio cleanup errors
+    }
+  };
+}
 
 function createNoiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {
   const sampleRate = ctx.sampleRate;

@@ -17,7 +17,9 @@ import {
   X,
 } from 'lucide-react';
 import { InstagramApp } from './InstagramApp';
+import { ObituaryApp } from './ObituaryApp';
 import { RedditApp } from './RedditApp';
+import { OBITUARY_URL } from '../../config/obituaryData';
 import { REDDIT_URL } from '../../config/redditData';
 
 interface MockPage {
@@ -105,9 +107,20 @@ function isRedditUrl(url: string): boolean {
   );
 }
 
+function isObituaryUrl(url: string): boolean {
+  const lower = url.toLowerCase();
+  return (
+    lower.includes('memorials.university.edu') ||
+    lower.includes('obituary') ||
+    lower.includes('memorial') ||
+    lower.includes('in-memoriam')
+  );
+}
+
 function getTabTitle(url: string): string {
   if (isInstagramUrl(url)) return 'Instagram';
   if (isRedditUrl(url)) return 'Reddit';
+  if (isObituaryUrl(url)) return 'Obituary';
   if (url === HOME_URL) return 'New Tab';
   const matched = BOOKMARKS.find((b) => b.url === url);
   if (matched) return matched.title;
@@ -147,6 +160,20 @@ function RedditTabGlyph() {
   );
 }
 
+function ObituaryTabGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
+      <rect width="24" height="24" rx="5" fill="#f5efe2" />
+      <path
+        d="M6.5 5.5H17.5V12C17.5 16 14.8 18.5 12 20C9.2 18.5 6.5 16 6.5 12V5.5Z"
+        stroke="#9a7e49"
+        strokeWidth="1.5"
+      />
+      <circle cx="12" cy="11.2" r="2" fill="#9a7e49" opacity="0.85" />
+    </svg>
+  );
+}
+
 function createTab(id: string, initialUrl: string): BrowserTab {
   return {
     id,
@@ -156,12 +183,13 @@ function createTab(id: string, initialUrl: string): BrowserTab {
   };
 }
 
-let nextTabSeq = 3;
+let nextTabSeq = 4;
 
 export function BrowserApp() {
   const [tabs, setTabs] = useState<BrowserTab[]>(() => [
     createTab('tab-1', INSTAGRAM_URL),
     createTab('tab-2', REDDIT_URL),
+    createTab('tab-3', OBITUARY_URL),
   ]);
   const [activeTabId, setActiveTabId] = useState('tab-1');
   const [addressDraft, setAddressDraft] = useState<string | null>(null);
@@ -172,6 +200,7 @@ export function BrowserApp() {
   const currentUrl = activeTab.history[activeTab.historyIndex] ?? HOME_URL;
   const onInstagram = isInstagramUrl(currentUrl);
   const onReddit = isRedditUrl(currentUrl);
+  const onObituary = isObituaryUrl(currentUrl);
 
   const effectiveUrl = onInstagram
     ? igProfileUrls[activeTab.id] ?? currentUrl
@@ -191,7 +220,9 @@ export function BrowserApp() {
           ? INSTAGRAM_URL
           : isRedditUrl(trimmed)
             ? REDDIT_URL
-            : trimmed;
+            : isObituaryUrl(trimmed)
+              ? OBITUARY_URL
+              : trimmed;
 
     updateActiveTab((tab) => ({
       ...tab,
@@ -225,6 +256,10 @@ export function BrowserApp() {
       navigate(REDDIT_URL);
       return;
     }
+    if (lower.includes('obituary') || lower.includes('memorial') || lower.includes('in memoriam')) {
+      navigate(OBITUARY_URL);
+      return;
+    }
     const matched = BOOKMARKS.find(
       (b) =>
         b.url.toLowerCase().includes(lower) ||
@@ -251,6 +286,11 @@ export function BrowserApp() {
     }
     if (lower.includes('reddit') || lower.includes('doesanybodyelse') || lower.includes('softstatic')) {
       navigate(REDDIT_URL);
+      setHomeQuery('');
+      return;
+    }
+    if (lower.includes('obituary') || lower.includes('memorial') || lower.includes('in memoriam')) {
+      navigate(OBITUARY_URL);
       setHomeQuery('');
       return;
     }
@@ -306,6 +346,7 @@ export function BrowserApp() {
   const getPageIcon = (url: string) => {
     if (isInstagramUrl(url)) return <InstagramTabGlyph />;
     if (isRedditUrl(url)) return <RedditTabGlyph />;
+    if (isObituaryUrl(url)) return <ObituaryTabGlyph />;
     if (url.includes('forecast')) return <CloudSun className="w-5 h-5 text-sky-500" />;
     if (url.includes('roast')) return <Coffee className="w-5 h-5 text-amber-600" />;
     if (url.includes('fieldframes'))
@@ -341,6 +382,8 @@ export function BrowserApp() {
                 <InstagramTabGlyph />
               ) : isRedditUrl(tabUrl) ? (
                 <RedditTabGlyph />
+              ) : isObituaryUrl(tabUrl) ? (
+                <ObituaryTabGlyph />
               ) : (
                 <Globe className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               )}
@@ -462,6 +505,18 @@ export function BrowserApp() {
           <RedditTabGlyph />
           Reddit
         </button>
+        <button
+          type="button"
+          onClick={() => navigate(OBITUARY_URL)}
+          className={`px-2.5 py-1 rounded-md text-[12px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            onObituary
+              ? 'bg-slate-200/80 dark:bg-white/12 text-slate-900 dark:text-white'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/8'
+          }`}
+        >
+          <ObituaryTabGlyph />
+          Obituary
+        </button>
         {BOOKMARKS.map((item) => (
           <button
             key={item.url}
@@ -485,6 +540,7 @@ export function BrowserApp() {
           const isActive = tab.id === activeTab.id;
           const tabOnInstagram = isInstagramUrl(tabUrl);
           const tabOnReddit = isRedditUrl(tabUrl);
+          const tabOnObituary = isObituaryUrl(tabUrl);
           const tabPage = BOOKMARKS.find((p) => p.url === tabUrl) ?? null;
           const tabIsSearch = tabUrl.startsWith('https://search.local/');
           const tabSearchTerm = tabIsSearch
@@ -509,6 +565,8 @@ export function BrowserApp() {
                 />
               ) : tabOnReddit ? (
                 <RedditApp key={`${tab.id}-rd-${tab.refreshTick}`} />
+              ) : tabOnObituary ? (
+                <ObituaryApp key={`${tab.id}-ob-${tab.refreshTick}`} />
               ) : (
                 <div className="h-full w-full overflow-y-auto os-scroll">
                   {tabUrl === HOME_URL ? (
@@ -559,6 +617,22 @@ export function BrowserApp() {
                           </div>
                           <p className="mt-1.5 text-[12.5px] text-slate-500 dark:text-slate-400 line-clamp-2">
                             DAE remember the sky being completely black for a few minutes when they were younger?
+                          </p>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => navigate(OBITUARY_URL)}
+                          className="text-left p-4 rounded-xl border border-slate-200/80 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <ObituaryTabGlyph />
+                            <span className="text-[14px] font-semibold">
+                              University Memorials — Jeb Whistleflare
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-[12.5px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                            In Loving Memory of Jeb Whistleflare · August 18th, 2100 – April 22nd, 2121
                           </p>
                         </button>
 

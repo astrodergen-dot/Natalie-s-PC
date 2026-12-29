@@ -26,7 +26,7 @@ export const USB_VIDEOS_FOLDER_ID = 'usb-videos';
 export const STORAGE_KEY = 'natalie_velez_os_v1';
 export const USB_SESSION_KEY = 'natalie_velez_usb_connected_v1';
 export const STATE_VERSION = 1;
-export const BROWSER_ENABLED = false;
+export const BROWSER_ENABLED = true;
 
 export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   {

@@ -539,7 +539,9 @@ export function Desktop({
             />
           )}
 
-          {win.appId === 'browser' && BROWSER_ENABLED && <BrowserApp />}
+          {win.appId === 'browser' && BROWSER_ENABLED && (
+            <BrowserApp systemVolume={settings.volume} />
+          )}
 
           {win.appId === 'notes' && (
             <NotesApp

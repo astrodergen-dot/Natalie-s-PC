@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -39,6 +39,50 @@ import type {
   InstagramReply,
   InstagramUser,
 } from '../../config/instagramData';
+import { RavenScareOverlay } from '../RavenScareOverlay';
+import { RAVEN_SCARE_DURATION_MS, startRavenHorrorAudio } from '../../utils/scaryAudio';
+
+const RAMZY_BUSINESS_PARTNER_POST_ID = 'ramzy-post-006';
+const RAVEN_SCARE_IMAGE_PATH = '/assets/aistudio/excuseyou_49838390.png';
+const RAVEN_IMAGE_NATURAL_RATIO = 1152 / 864;
+
+function isPointOnRaven(
+  e: ReactMouseEvent<HTMLImageElement>,
+): boolean {
+  const img = e.currentTarget;
+  const rect = img.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return false;
+
+  const natRatio =
+    img.naturalWidth > 0 && img.naturalHeight > 0
+      ? img.naturalWidth / img.naturalHeight
+      : RAVEN_IMAGE_NATURAL_RATIO;
+  const boxRatio = rect.width / rect.height;
+
+  let renderedW = rect.width;
+  let renderedH = rect.height;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  if (boxRatio > natRatio) {
+    renderedW = rect.height * natRatio;
+    offsetX = (rect.width - renderedW) / 2;
+  } else {
+    renderedH = rect.width / natRatio;
+    offsetY = (rect.height - renderedH) / 2;
+  }
+
+  const relX = (e.clientX - rect.left - offsetX) / renderedW;
+  const relY = (e.clientY - rect.top - offsetY) / renderedH;
+
+  // Raven head, open book, purple jacket, and seated thighs/left leg on the bench
+  const inUpperBodyAndBook =
+    relX >= 0.745 && relX <= 0.925 && relY >= 0.295 && relY <= 0.585;
+  const inLowerLeftLeg =
+    relX >= 0.75 && relX <= 0.825 && relY >= 0.57 && relY <= 0.645;
+
+  return inUpperBodyAndBook || inLowerLeftLeg;
+}
 
 interface PersistedInstagramState {
   likedPosts: string[];
@@ -291,9 +335,10 @@ interface ReplyTarget {
 
 interface InstagramAppProps {
   onProfileChange?: (username: string) => void;
+  systemVolume?: number;
 }
 
-export function InstagramApp({ onProfileChange }: InstagramAppProps) {
+export function InstagramApp({ onProfileChange, systemVolume = 68 }: InstagramAppProps) {
   const [persisted, setPersisted] = useState<PersistedInstagramState>(loadPersistedState);
   const [profileHistory, setProfileHistory] = useState<string[]>([JEB_PROFILE.username]);
   const [profileHistoryIndex, setProfileHistoryIndex] = useState(0);
@@ -308,12 +353,16 @@ export function InstagramApp({ onProfileChange }: InstagramAppProps) {
   const [toast, setToast] = useState<string | null>(null);
   const [videoError, setVideoError] = useState(false);
   const [modalImgError, setModalImgError] = useState(false);
+  const [ravenScareActive, setRavenScareActive] = useState(false);
+  const [hoveringRaven, setHoveringRaven] = useState(false);
 
   const commentInputRef = useRef<HTMLInputElement | null>(null);
   const commentsScrollRef = useRef<HTMLDivElement | null>(null);
   const pageScrollRef = useRef<HTMLDivElement | null>(null);
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const ravenTimerRef = useRef<number | null>(null);
+  const stopRavenAudioRef = useRef<(() => void) | null>(null);
 
   const currentUser = INSTAGRAM_USERS[CURRENT_IG_USER_ID];
   const activeUsername = profileHistory[profileHistoryIndex] ?? JEB_PROFILE.username;
@@ -357,11 +406,53 @@ export function InstagramApp({ onProfileChange }: InstagramAppProps) {
     return () => window.removeEventListener('mousedown', handleOutside);
   }, []);
 
+  const stopRavenScare = () => {
+    if (ravenTimerRef.current !== null) {
+      window.clearTimeout(ravenTimerRef.current);
+      ravenTimerRef.current = null;
+    }
+    if (stopRavenAudioRef.current) {
+      stopRavenAudioRef.current();
+      stopRavenAudioRef.current = null;
+    }
+    const rootEl = document.getElementById('root');
+    rootEl?.classList.remove('animate-raven-screen-shake');
+    setRavenScareActive(false);
+  };
+
+  const triggerRavenScare = () => {
+    if (ravenScareActive) return;
+    setHoveringRaven(false);
+    setRavenScareActive(true);
+    const rootEl = document.getElementById('root');
+    rootEl?.classList.add('animate-raven-screen-shake');
+
+    stopRavenAudioRef.current = startRavenHorrorAudio(
+      RAVEN_SCARE_DURATION_MS,
+      systemVolume,
+    );
+
+    ravenTimerRef.current = window.setTimeout(() => {
+      stopRavenScare();
+    }, RAVEN_SCARE_DURATION_MS);
+  };
+
+  useEffect(() => {
+    if (selectedPostId === RAMZY_BUSINESS_PARTNER_POST_ID) {
+      const preload = new Image();
+      preload.src = assetUrl(RAVEN_SCARE_IMAGE_PATH);
+    } else if (ravenScareActive) {
+      stopRavenScare();
+    }
+    setHoveringRaven(false);
+  }, [selectedPostId]);
+
   useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
+      stopRavenScare();
     };
   }, []);
 
@@ -1002,11 +1093,45 @@ export function InstagramApp({ onProfileChange }: InstagramAppProps) {
               ) : (
                 <img
                   key={selectedPost.id}
-                  src={assetUrl(selectedPost.mediaUrl)}
+                  src={assetUrl(
+                    ravenScareActive && selectedPost.id === RAMZY_BUSINESS_PARTNER_POST_ID
+                      ? RAVEN_SCARE_IMAGE_PATH
+                      : selectedPost.mediaUrl,
+                  )}
                   alt={selectedPost.caption || `Post by ${activeProfile.displayName}`}
                   referrerPolicy="no-referrer"
+                  draggable={false}
                   onError={() => setModalImgError(true)}
-                  className="w-full h-full max-h-full object-contain"
+                  onMouseMove={(e) => {
+                    if (
+                      selectedPost.id === RAMZY_BUSINESS_PARTNER_POST_ID &&
+                      !ravenScareActive
+                    ) {
+                      setHoveringRaven(isPointOnRaven(e));
+                    } else if (hoveringRaven) {
+                      setHoveringRaven(false);
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (hoveringRaven) setHoveringRaven(false);
+                  }}
+                  onClick={(e) => {
+                    if (
+                      selectedPost.id === RAMZY_BUSINESS_PARTNER_POST_ID &&
+                      !ravenScareActive &&
+                      isPointOnRaven(e)
+                    ) {
+                      e.stopPropagation();
+                      triggerRavenScare();
+                    }
+                  }}
+                  className={`w-full h-full max-h-full object-contain ${
+                    hoveringRaven &&
+                    selectedPost.id === RAMZY_BUSINESS_PARTNER_POST_ID &&
+                    !ravenScareActive
+                      ? 'cursor-pointer'
+                      : ''
+                  }`}
                 />
               )}
 
@@ -1394,6 +1519,8 @@ export function InstagramApp({ onProfileChange }: InstagramAppProps) {
           {toast}
         </div>
       )}
+
+      {ravenScareActive && <RavenScareOverlay durationMs={RAVEN_SCARE_DURATION_MS} />}
     </div>
   );
 }

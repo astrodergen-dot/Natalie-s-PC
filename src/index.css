@@ -318,6 +318,77 @@
   );
 }
 
+@keyframes raven-screen-shake {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.028) rotate(0deg);
+  }
+  12% {
+    transform: translate3d(-11px, 7px, 0) scale(1.032) rotate(-0.7deg);
+  }
+  24% {
+    transform: translate3d(13px, -8px, 0) scale(1.03) rotate(0.85deg);
+  }
+  36% {
+    transform: translate3d(-9px, -10px, 0) scale(1.034) rotate(-0.55deg);
+  }
+  48% {
+    transform: translate3d(10px, 9px, 0) scale(1.028) rotate(0.65deg);
+  }
+  60% {
+    transform: translate3d(-14px, 3px, 0) scale(1.035) rotate(-0.95deg);
+  }
+  72% {
+    transform: translate3d(12px, -6px, 0) scale(1.03) rotate(0.75deg);
+  }
+  84% {
+    transform: translate3d(-7px, 11px, 0) scale(1.032) rotate(-0.45deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.028) rotate(0deg);
+  }
+}
+
+.animate-raven-screen-shake {
+  animation: raven-screen-shake 190ms steps(2, end) infinite;
+  will-change: transform;
+}
+
+@keyframes raven-num-flicker {
+  0%,
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  19% {
+    opacity: 0.9;
+    transform: translate3d(-1px, 0, 0);
+  }
+  20% {
+    opacity: 0.45;
+    transform: translate3d(2px, -1px, 0);
+  }
+  21% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  63% {
+    opacity: 0.95;
+    transform: translate3d(1px, 1px, 0);
+  }
+  64% {
+    opacity: 0.6;
+    transform: translate3d(-2px, 0, 0);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-raven-num-flicker {
+  animation: raven-num-flicker 520ms steps(2, end) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-window-open,
   .animate-menu-pop,

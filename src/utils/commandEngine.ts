@@ -48,6 +48,7 @@ export interface CommandResult {
   videoId?: string;
   triggerGlitch?: 'odin';
   triggerMemorial?: 'jeb';
+  triggerTimeLoop?: 'timeloop';
   setWallpaperId?: string;
   closeTab?: boolean;
 }
@@ -58,6 +59,7 @@ export interface ProcessCommandOutcome {
   videoId?: string;
   triggerGlitch?: 'odin';
   triggerMemorial?: 'jeb';
+  triggerTimeLoop?: 'timeloop';
   setWallpaperId?: string;
   closeTab?: boolean;
 }
@@ -154,6 +156,73 @@ const MARIE_WALLPAPER_PHRASES = new Set([
   'wife',
   'warframe',
 ]);
+const RAMZY_REPLY_PHRASES = new Set(['ramzy', 'rey', 'ramzy rey', 'ram']);
+const RAMZY_REPLY_TEXT =
+  'He is lucky to be alive, he should have died. He SHOULD die.';
+const KIERAN_REPLY_PHRASES = new Set([
+  'kieran',
+  'kieran krane',
+  'mantis',
+  'krane',
+  'k',
+]);
+const KIERAN_REPLY_TEXT =
+  'He must be warned! He is liberation. He will pave a path to the new world';
+const PROJECT_K_REPLY_PHRASES = new Set(['project k']);
+const PROJECT_K_REPLY_TEXT = 'Its you, Kieran!';
+const PROF_K_REPLY_PHRASES = new Set([
+  'mr k',
+  'professor k',
+  'prof k',
+  'dr. k',
+]);
+const PROF_K_REPLY_TEXT =
+  'He was the smartest man of our generation, Professor Krane.';
+const TIME_LOOP_PHRASES = new Set([
+  'rex',
+  'xanders',
+  'rex xanders',
+  'jose calderon',
+  'calderon',
+  'timeline',
+  'timeloop',
+  'remix',
+  'kron',
+  'gamma',
+  'lord gamma',
+  'noah',
+  'ramirez',
+  'noah ramirez',
+]);
+const CHARACTER_TEXT_REPLY_MAP: Record<string, string> = {
+  // Draxel
+  draxel: "I don't wanna face him when I tell him what I've uncovered...I'm sorry",
+  // Violette
+  violette: 'Her and Xavier are related I just know it...',
+  violet: 'Her and Xavier are related I just know it...',
+  // Xavier Montes
+  xavier: "I don't like that guy",
+  montes: "I don't like that guy",
+  'xavier montes': "I don't like that guy",
+  // Crys Jones
+  crys: 'Everybody was kung fu fighting!',
+  jones: 'Everybody was kung fu fighting!',
+  'crys jones': 'Everybody was kung fu fighting!',
+  deer: 'Everybody was kung fu fighting!',
+  // Heather Masters
+  heather: "Nat's BFF!",
+  'heather masters': "Nat's BFF!",
+  masters: "Nat's BFF!",
+  // Tyson Quill
+  tyson: 'hmm....bnnuy',
+  quill: 'hmm....bnnuy',
+  'tyson quill': 'hmm....bnnuy',
+  // Andy Rivers
+  andy: 'I owe everything to you, thank you so much for everything (from Fab)',
+  'andy rivers': 'I owe everything to you, thank you so much for everything (from Fab)',
+  rivers: 'I owe everything to you, thank you so much for everything (from Fab)',
+  andrew: 'I owe everything to you, thank you so much for everything (from Fab)',
+};
 
 /**
  * Registered Command Prompt commands.
@@ -268,6 +337,66 @@ export function processCommand(
         commandHistory: nextCommandHistory,
       },
       setWallpaperId: MARIE_WALLPAPER_ID,
+    };
+  }
+
+  if (RAMZY_REPLY_PHRASES.has(normalizedPhrase)) {
+    return {
+      nextSession: {
+        ...session,
+        history: [
+          ...nextHistory,
+          {
+            id: nextLineId('out'),
+            kind: 'output',
+            text: RAMZY_REPLY_TEXT,
+          },
+        ],
+        commandHistory: nextCommandHistory,
+      },
+    };
+  }
+
+  if (TIME_LOOP_PHRASES.has(normalizedPhrase)) {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      triggerTimeLoop: 'timeloop',
+    };
+  }
+
+  const matchedCharacterReply = Object.prototype.hasOwnProperty.call(
+    CHARACTER_TEXT_REPLY_MAP,
+    normalizedPhrase,
+  )
+    ? CHARACTER_TEXT_REPLY_MAP[normalizedPhrase]
+    : undefined;
+  const matchedTextReply =
+    matchedCharacterReply ??
+    (KIERAN_REPLY_PHRASES.has(normalizedPhrase)
+      ? KIERAN_REPLY_TEXT
+      : PROJECT_K_REPLY_PHRASES.has(normalizedPhrase)
+        ? PROJECT_K_REPLY_TEXT
+        : PROF_K_REPLY_PHRASES.has(normalizedPhrase)
+          ? PROF_K_REPLY_TEXT
+          : undefined);
+  if (matchedTextReply) {
+    return {
+      nextSession: {
+        ...session,
+        history: [
+          ...nextHistory,
+          {
+            id: nextLineId('out'),
+            kind: 'output',
+            text: matchedTextReply,
+          },
+        ],
+        commandHistory: nextCommandHistory,
+      },
     };
   }
 

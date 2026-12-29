@@ -34,7 +34,9 @@ import type { TerminalSessionState } from '../utils/commandEngine';
 import {
   JEB_MEMORIAL_DURATION_MS,
   SCARY_GLITCH_DURATION_MS,
+  TIME_LOOP_DURATION_MS,
   startScaryAudioSequence,
+  startTimeLoopAudioOnce,
   startWeirdAudioOnce,
 } from '../utils/scaryAudio';
 import { ContextMenu } from './ContextMenu';
@@ -44,6 +46,7 @@ import { AppIcon, AppUsbDriveIcon } from './OSIcons';
 import { ScaryGlitchOverlay } from './ScaryGlitchOverlay';
 import { StartMenu } from './StartMenu';
 import { Taskbar } from './Taskbar';
+import { TimeLoopOverlay } from './TimeLoopOverlay';
 import { WindowFrame } from './WindowFrame';
 
 function EjectIcon({ className = 'w-4 h-4' }: { className?: string }) {
@@ -135,7 +138,7 @@ export function Desktop({
     createInitialTerminalSession(),
   );
   const [cmdDraft, setCmdDraft] = useState('');
-  const [activeOverlay, setActiveOverlay] = useState<'none' | 'odin' | 'jeb'>('none');
+  const [activeOverlay, setActiveOverlay] = useState<'none' | 'odin' | 'jeb' | 'timeloop'>('none');
   const overlayTimerRef = useRef<number | null>(null);
   const stopOverlayAudioRef = useRef<(() => void) | null>(null);
   const [contextMenu, setContextMenu] = useState<{
@@ -186,6 +189,20 @@ export function Desktop({
     overlayTimerRef.current = window.setTimeout(() => {
       stopActiveOverlay();
     }, JEB_MEMORIAL_DURATION_MS);
+  }, [settings.volume, stopActiveOverlay]);
+
+  const triggerTimeLoopSequence = useCallback(() => {
+    stopActiveOverlay();
+    setIsStartOpen(false);
+    setContextMenu(null);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    stopOverlayAudioRef.current = startTimeLoopAudioOnce(settings.volume);
+    setActiveOverlay('timeloop');
+    overlayTimerRef.current = window.setTimeout(() => {
+      stopActiveOverlay();
+    }, TIME_LOOP_DURATION_MS);
   }, [settings.volume, stopActiveOverlay]);
 
   useEffect(() => {
@@ -576,6 +593,7 @@ export function Desktop({
                   videoId,
                   triggerGlitch,
                   triggerMemorial,
+                  triggerTimeLoop,
                   setWallpaperId,
                   closeTab,
                 } = processCommand(rawInput, cmdSession);
@@ -604,6 +622,10 @@ export function Desktop({
                 }
                 if (triggerMemorial === 'jeb') {
                   triggerJebMemorialSequence();
+                  return;
+                }
+                if (triggerTimeLoop === 'timeloop') {
+                  triggerTimeLoopSequence();
                   return;
                 }
                 if (videoId) {
@@ -699,6 +721,7 @@ export function Desktop({
 
       {activeOverlay === 'odin' && <ScaryGlitchOverlay />}
       {activeOverlay === 'jeb' && <JebMemorialOverlay />}
+      {activeOverlay === 'timeloop' && <TimeLoopOverlay />}
     </div>
   );
 }

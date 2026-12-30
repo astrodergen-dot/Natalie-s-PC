@@ -1,4 +1,4 @@
-export type AppId = 'files' | 'recycle-bin' | 'browser' | 'notes' | 'settings' | 'video-player' | 'cmd';
+export type AppId = 'files' | 'recycle-bin' | 'browser' | 'notes' | 'settings' | 'video-player' | 'cmd' | 'earpiece';
 
 export type FolderKind =
   | 'default'
@@ -95,6 +95,7 @@ export interface PersistedOSData {
   trash: TrashEntry[];
   notes: NoteItem[];
   settings: OSSettings;
+  unlockedEarpieceTrackIds?: string[];
 }
 
 export interface AppDefinition {
@@ -112,5 +113,5 @@ export interface ToastMessage {
   title?: string;
   text: string;
   tone?: 'neutral' | 'error' | 'success';
-  icon?: 'usb' | 'usb-eject';
+  icon?: 'usb' | 'usb-eject' | 'earpiece';
 }

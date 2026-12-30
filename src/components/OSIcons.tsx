@@ -282,6 +282,54 @@ export function AppCmdIcon({ className = 'w-11 h-11' }: IconProps) {
   );
 }
 
+export function AppEarpieceIcon({ className = 'w-11 h-11' }: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="earpiece-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#18181B" />
+          <stop offset="1" stopColor="#09090B" />
+        </linearGradient>
+        <linearGradient id="earpiece-ear" x1="16" y1="12" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#34D399" />
+          <stop offset="1" stopColor="#059669" />
+        </linearGradient>
+      </defs>
+      <rect x="6" y="6" width="52" height="52" rx="14" fill="url(#earpiece-bg)" stroke="#27272A" strokeWidth="1.5" />
+      {/* Left wolf ear outer */}
+      <path
+        d="M15.5 46L13.5 18.5C13.3 15.8 16.4 14.3 18.4 16.1L29.5 26.2C30.3 26.9 30.2 28.1 29.4 28.9L20.5 38.2L25 46H15.5Z"
+        fill="url(#earpiece-ear)"
+      />
+      {/* Left wolf ear inner cutout */}
+      <path
+        d="M18.4 40L17.2 22.8L25.2 29.8L18.4 40Z"
+        fill="#09090B"
+        opacity="0.86"
+      />
+      {/* Right wolf ear outer */}
+      <path
+        d="M48.5 46L50.5 18.5C50.7 15.8 47.6 14.3 45.6 16.1L34.5 26.2C33.7 26.9 33.8 28.1 34.6 28.9L43.5 38.2L39 46H48.5Z"
+        fill="url(#earpiece-ear)"
+      />
+      {/* Right wolf ear inner cutout */}
+      <path
+        d="M45.6 40L46.8 22.8L38.8 29.8L45.6 40Z"
+        fill="#09090B"
+        opacity="0.86"
+      />
+      {/* Subtle sound-bridge arc between the ears */}
+      <path
+        d="M25.5 43.5C27.4 41.2 29.6 40 32 40C34.4 40 36.6 41.2 38.5 43.5"
+        stroke="#6EE7B7"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+    </svg>
+  );
+}
+
 export function AppIcon({
   appId,
   className = 'w-11 h-11',
@@ -306,5 +354,7 @@ export function AppIcon({
       return <AppVideoPlayerIcon className={className} />;
     case 'cmd':
       return <AppCmdIcon className={className} />;
+    case 'earpiece':
+      return <AppEarpieceIcon className={className} />;
   }
 }

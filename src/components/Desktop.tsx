@@ -21,6 +21,7 @@ import type {
 } from '../types/os';
 import { BrowserApp } from './apps/BrowserApp';
 import { CommandPromptApp } from './apps/CommandPromptApp';
+import { EarpieceApp } from './apps/EarpieceApp';
 import { FileExplorer } from './apps/FileExplorer';
 import { NotesApp } from './apps/NotesApp';
 import { RecycleBinApp } from './apps/RecycleBinApp';
@@ -42,7 +43,7 @@ import {
 import { ContextMenu } from './ContextMenu';
 import type { ContextMenuEntry } from './ContextMenu';
 import { JebMemorialOverlay } from './JebMemorialOverlay';
-import { AppIcon, AppUsbDriveIcon } from './OSIcons';
+import { AppEarpieceIcon, AppIcon, AppUsbDriveIcon } from './OSIcons';
 import { ScaryGlitchOverlay } from './ScaryGlitchOverlay';
 import { StartMenu } from './StartMenu';
 import { Taskbar } from './Taskbar';
@@ -65,6 +66,7 @@ interface DesktopProps {
   trash: TrashEntry[];
   notes: NoteItem[];
   settings: OSSettings;
+  unlockedEarpieceTrackIds: string[];
   windows: WindowState[];
   activeWindowId: string | null;
   toasts: ToastMessage[];
@@ -92,6 +94,7 @@ interface DesktopProps {
   onUpdateNote: (id: string, patch: Partial<Pick<NoteItem, 'title' | 'content'>>) => void;
   onDeleteNote: (id: string) => void;
   onUpdateSettings: (patch: Partial<OSSettings>) => void;
+  onUnlockEarpieceTrack: (trackId: string) => void;
   onResetOSData: () => void;
 }
 
@@ -102,6 +105,7 @@ export function Desktop({
   trash,
   notes,
   settings,
+  unlockedEarpieceTrackIds,
   windows,
   activeWindowId,
   toasts,
@@ -129,6 +133,7 @@ export function Desktop({
   onUpdateNote,
   onDeleteNote,
   onUpdateSettings,
+  onUnlockEarpieceTrack,
   onResetOSData,
 }: DesktopProps) {
   const [selectedShortcut, setSelectedShortcut] = useState<string | null>(null);
@@ -517,6 +522,7 @@ export function Desktop({
           onToggleMaximize={() => onToggleMaximizeWindow(win.id)}
           onMove={(x, y) => onMoveWindow(win.id, x, y)}
           onResize={(w, h) => onResizeWindow(win.id, w, h)}
+          keepMounted={win.appId === 'earpiece'}
         >
           {win.appId === 'files' && (
             <FileExplorer
@@ -560,6 +566,13 @@ export function Desktop({
             <BrowserApp systemVolume={settings.volume} />
           )}
 
+          {win.appId === 'earpiece' && (
+            <EarpieceApp
+              systemVolume={settings.volume}
+              unlockedTrackIds={unlockedEarpieceTrackIds}
+            />
+          )}
+
           {win.appId === 'notes' && (
             <NotesApp
               notes={notes}
@@ -596,6 +609,7 @@ export function Desktop({
                   triggerTimeLoop,
                   setWallpaperId,
                   closeTab,
+                  unlockTrackId,
                 } = processCommand(rawInput, cmdSession);
                 setCmdSession(nextSession);
                 setCmdDraft('');
@@ -626,6 +640,10 @@ export function Desktop({
                 }
                 if (triggerTimeLoop === 'timeloop') {
                   triggerTimeLoopSequence();
+                  return;
+                }
+                if (unlockTrackId) {
+                  onUnlockEarpieceTrack(unlockTrackId);
                   return;
                 }
                 if (videoId) {
@@ -666,6 +684,9 @@ export function Desktop({
                 <div className="flex items-start gap-3">
                   {(toast.icon === 'usb' || toast.icon === 'usb-eject') && (
                     <AppUsbDriveIcon className="w-8 h-8 shrink-0 mt-0.5" />
+                  )}
+                  {toast.icon === 'earpiece' && (
+                    <AppEarpieceIcon className="w-8 h-8 shrink-0 mt-0.5" />
                   )}
                   <div className="min-w-0">
                     <div className="text-[13px] font-semibold leading-snug">{toast.title}</div>

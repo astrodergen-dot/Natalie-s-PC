@@ -648,7 +648,11 @@ export function BrowserApp({ systemVolume = 68 }: BrowserAppProps) {
               ) : tabOnObituary ? (
                 <ObituaryApp key={`${tab.id}-ob-${tab.refreshTick}`} />
               ) : tabOnPoliceRecords ? (
-                <PoliceRecordsApp key={`${tab.id}-pd-${tab.refreshTick}`} />
+                <PoliceRecordsApp
+                  key={`${tab.id}-pd-${tab.refreshTick}`}
+                  isTabActive={isActive}
+                  systemVolume={systemVolume}
+                />
               ) : (
                 <div className="h-full w-full overflow-y-auto os-scroll">
                   {tabUrl === HOME_URL ? (

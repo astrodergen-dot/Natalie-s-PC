@@ -153,6 +153,15 @@ export const APP_DEFINITIONS: Record<AppDefinition['id'], AppDefinition> = {
     minHeight: 240,
     singleton: true,
   },
+  earpiece: {
+    id: 'earpiece',
+    label: 'Earpiece',
+    defaultWidth: 1080,
+    defaultHeight: 680,
+    minWidth: 700,
+    minHeight: 460,
+    singleton: true,
+  },
 };
 
 export const DESKTOP_SHORTCUTS: AppDefinition['id'][] = [
@@ -162,6 +171,7 @@ export const DESKTOP_SHORTCUTS: AppDefinition['id'][] = [
   'notes',
   'settings',
   'cmd',
+  'earpiece',
 ];
 
 export function buildUsbFSNodes(): FSNode[] {

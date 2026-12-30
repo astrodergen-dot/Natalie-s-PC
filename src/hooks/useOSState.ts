@@ -48,6 +48,7 @@ function loadPersistedState(): PersistedOSData {
         trash: [],
         notes: createInitialNotes(),
         settings: { ...DEFAULT_SETTINGS },
+        unlockedEarpieceTrackIds: [],
       };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedOSData>;
@@ -65,6 +66,9 @@ function loadPersistedState(): PersistedOSData {
         ...DEFAULT_SETTINGS,
         ...(parsed.settings ?? {}),
       },
+      unlockedEarpieceTrackIds: Array.isArray(parsed.unlockedEarpieceTrackIds)
+        ? parsed.unlockedEarpieceTrackIds.filter((id): id is string => typeof id === 'string')
+        : [],
     };
   } catch {
     return {
@@ -73,6 +77,7 @@ function loadPersistedState(): PersistedOSData {
       trash: [],
       notes: createInitialNotes(),
       settings: { ...DEFAULT_SETTINGS },
+      unlockedEarpieceTrackIds: [],
     };
   }
 }
@@ -165,6 +170,9 @@ export function useOSState() {
   const [trash, setTrash] = useState<TrashEntry[]>(initialRef.current.trash);
   const [notes, setNotes] = useState<NoteItem[]>(initialRef.current.notes);
   const [settings, setSettings] = useState<OSSettings>(initialRef.current.settings);
+  const [unlockedEarpieceTrackIds, setUnlockedEarpieceTrackIds] = useState<string[]>(
+    initialRef.current.unlockedEarpieceTrackIds ?? [],
+  );
 
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [isUsbConnected, setIsUsbConnected] = useState<boolean>(() => loadUsbConnected());
@@ -187,12 +195,13 @@ export function useOSState() {
         trash,
         notes,
         settings,
+        unlockedEarpieceTrackIds,
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors gracefully
     }
-  }, [fsNodes, trash, notes, settings]);
+  }, [fsNodes, trash, notes, settings, unlockedEarpieceTrackIds]);
 
   // Persist USB connection state in sessionStorage
   useEffect(() => {
@@ -644,6 +653,26 @@ export function useOSState() {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
+  const unlockedEarpieceTrackIdsRef = useRef(unlockedEarpieceTrackIds);
+  unlockedEarpieceTrackIdsRef.current = unlockedEarpieceTrackIds;
+
+  const unlockEarpieceTrack = useCallback(
+    (trackId: string) => {
+      if (unlockedEarpieceTrackIdsRef.current.includes(trackId)) {
+        return;
+      }
+      const next = [...unlockedEarpieceTrackIdsRef.current, trackId];
+      unlockedEarpieceTrackIdsRef.current = next;
+      setUnlockedEarpieceTrackIds(next);
+      notify('Something has been unlocked in the Earpiece app.', 'success', {
+        title: 'Earpiece',
+        icon: 'earpiece',
+        durationMs: 5200,
+      });
+    },
+    [notify],
+  );
+
   const resetOSData = useCallback(() => {
     const freshNodes = createInitialFSNodes();
     const freshNotes = createInitialNotes();
@@ -652,6 +681,8 @@ export function useOSState() {
     setTrash([]);
     setNotes(freshNotes);
     setSettings(freshSettings);
+    unlockedEarpieceTrackIdsRef.current = [];
+    setUnlockedEarpieceTrackIds([]);
     window.localStorage.removeItem(STORAGE_KEY);
     notify('Computer reset to default state', 'success');
   }, [notify]);
@@ -677,6 +708,7 @@ export function useOSState() {
     trash,
     notes,
     settings,
+    unlockedEarpieceTrackIds,
     windows,
     activeWindowId,
     toasts,
@@ -700,6 +732,7 @@ export function useOSState() {
     updateNote,
     deleteNote,
     updateSettings,
+    unlockEarpieceTrack,
     resetOSData,
   };
 }

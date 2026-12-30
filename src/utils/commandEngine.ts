@@ -7,6 +7,7 @@ import {
   TORN_VIDEO_ID,
 } from '../config/cloudflareVideos';
 import { MARIE_WALLPAPER_ID } from '../data/defaults';
+import { YOUR_WORLD_WILL_FAIL_TRACK_ID } from '../config/earpieceData';
 
 export const CMD_DEFAULT_CWD = 'C:\\Users\\Natalie';
 export const CMD_DEFAULT_PROMPT = `${CMD_DEFAULT_CWD}>`;
@@ -51,6 +52,7 @@ export interface CommandResult {
   triggerTimeLoop?: 'timeloop';
   setWallpaperId?: string;
   closeTab?: boolean;
+  unlockTrackId?: string;
 }
 
 export interface ProcessCommandOutcome {
@@ -62,6 +64,7 @@ export interface ProcessCommandOutcome {
   triggerTimeLoop?: 'timeloop';
   setWallpaperId?: string;
   closeTab?: boolean;
+  unlockTrackId?: string;
 }
 
 export type CommandHandler = (context: CommandExecutionContext) => CommandResult | void;
@@ -194,6 +197,7 @@ const TIME_LOOP_PHRASES = new Set([
   'ramirez',
   'noah ramirez',
 ]);
+const PERFECT_WORLD_PHRASES = new Set(['perfect world']);
 const CHARACTER_TEXT_REPLY_MAP: Record<string, string> = {
   // Draxel
   draxel: "I don't wanna face him when I tell him what I've uncovered...I'm sorry",
@@ -365,6 +369,17 @@ export function processCommand(
         commandHistory: nextCommandHistory,
       },
       triggerTimeLoop: 'timeloop',
+    };
+  }
+
+  if (PERFECT_WORLD_PHRASES.has(normalizedPhrase)) {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      unlockTrackId: YOUR_WORLD_WILL_FAIL_TRACK_ID,
     };
   }
 

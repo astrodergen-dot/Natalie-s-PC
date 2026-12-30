@@ -14,6 +14,7 @@ interface WindowFrameProps {
   onToggleMaximize: () => void;
   onMove: (x: number, y: number) => void;
   onResize: (width: number, height: number) => void;
+  keepMounted?: boolean;
   children: ReactNode;
 }
 
@@ -27,6 +28,7 @@ export function WindowFrame({
   onToggleMaximize,
   onMove,
   onResize,
+  keepMounted = false,
   children,
 }: WindowFrameProps) {
   const dragRef = useRef<{
@@ -43,7 +45,7 @@ export function WindowFrame({
     originH: number;
   } | null>(null);
 
-  if (windowState.isMinimized) {
+  if (windowState.isMinimized && !keepMounted) {
     return null;
   }
 
@@ -115,29 +117,42 @@ export function WindowFrame({
     }
   };
 
-  const frameStyle = windowState.isMaximized
+  const frameStyle = windowState.isMinimized
     ? {
-        left: 0,
+        left: -12000,
         top: 0,
-        width: '100vw',
-        height: 'calc(100vh - 48px)',
-        zIndex: windowState.zIndex,
-      }
-    : {
-        left: windowState.x,
-        top: windowState.y,
         width: windowState.width,
         height: windowState.height,
-        zIndex: windowState.zIndex,
-      };
+        zIndex: -1,
+        opacity: 0,
+        pointerEvents: 'none' as const,
+      }
+    : windowState.isMaximized
+      ? {
+          left: 0,
+          top: 0,
+          width: '100vw',
+          height: 'calc(100vh - 48px)',
+          zIndex: windowState.zIndex,
+        }
+      : {
+          left: windowState.x,
+          top: windowState.y,
+          width: windowState.width,
+          height: windowState.height,
+          zIndex: windowState.zIndex,
+        };
 
   return (
     <div
       style={frameStyle}
+      aria-hidden={windowState.isMinimized || undefined}
       onPointerDown={() => {
-        if (!isActive) onFocus();
+        if (!isActive && !windowState.isMinimized) onFocus();
       }}
-      className={`fixed flex flex-col overflow-hidden bg-slate-50 dark:bg-[#141923] text-slate-900 dark:text-slate-100 animate-window-open transition-shadow duration-150 ${
+      className={`fixed flex flex-col overflow-hidden bg-slate-50 dark:bg-[#141923] text-slate-900 dark:text-slate-100 transition-shadow duration-150 ${
+        windowState.isMinimized ? '' : 'animate-window-open'
+      } ${
         windowState.isMaximized ? 'rounded-none' : 'rounded-xl'
       } ${isActive ? 'os-window-shadow-active' : 'os-window-shadow-inactive'}`}
     >

@@ -20,6 +20,7 @@ export default function App() {
       trash={os.trash}
       notes={os.notes}
       settings={os.settings}
+      unlockedEarpieceTrackIds={os.unlockedEarpieceTrackIds}
       windows={os.windows}
       activeWindowId={os.activeWindowId}
       toasts={os.toasts}
@@ -47,6 +48,7 @@ export default function App() {
       onUpdateNote={os.updateNote}
       onDeleteNote={os.deleteNote}
       onUpdateSettings={os.updateSettings}
+      onUnlockEarpieceTrack={os.unlockEarpieceTrack}
       onResetOSData={os.resetOSData}
     />
   );

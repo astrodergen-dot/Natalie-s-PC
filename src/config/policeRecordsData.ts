@@ -1,3 +1,5 @@
+import { buildR2Url } from './cloudflareVideos';
+
 export type PoliceDivisionId = 'missing-persons' | 'arrest-records' | 'death-records';
 
 export interface ArrestRecord {
@@ -127,3 +129,35 @@ export const arrestRecords: ArrestRecord[] = [
 /** Placeholder collections reserved for future divisions. */
 export const missingPersonsRecords: Record<string, never>[] = [];
 export const deathRecords: Record<string, never>[] = [];
+
+export const SERAPHIMS_FIRE_AUDIO_URL = buildR2Url('SeraphimsFire.MP3');
+export const KIERAN_DEATH_RECORD_GIF_PATH = '/assets/aistudio/Kieransuffers_afc30e6d.gif';
+
+export const KIERAN_DEATH_RECORD = {
+  id: 'Tfeulzk',
+  fullName: 'Kieran Krane',
+  dateOfDeath: 'April 22nd, 2121',
+  locationOfDeath: 'Union City Hospital',
+  dateConfirmed: 'April 22nd, 2121',
+  confirmingAuthority: 'Union City Hospital / Municipal Police Department',
+  reportedCauseOfDeath:
+    'Fatal injuries sustained during a fire-related incident. The victim was admitted to Union City Hospital with extensive burn injuries and was subsequently pronounced deceased.',
+  caseStatus: 'Closed',
+  additionalInformation: [
+    'Kieran Krane was a student affiliated with Riverdale university and a member of the Krane family.',
+    'At the time of his death, Krane was believed to have been present during the university fire incident of April 22nd, 2121.',
+    'Hospital records confirm that he was transported to Union City Hospital following the incident. Despite medical intervention, he did not survive his injuries.',
+    'Further details regarding the circumstances surrounding his involvement in the incident have not been released to the public.',
+  ],
+  associatedInformation: [
+    { label: 'Known Affiliations', value: 'Krane Family' },
+    { label: 'Occupation', value: 'University Student' },
+    { label: 'Next of Kin', value: '[NOT PUBLICLY DISCLOSED]' },
+    { label: 'Related Incident', value: 'University Fire — April 22nd, 2121' },
+    { label: 'Public Record Classification', value: 'Public' },
+    { label: 'Last Updated', value: 'April 29th, 2121' },
+  ],
+  notice:
+    'This record contains information released for public documentation purposes. Additional case materials may be subject to investigative restrictions.',
+  image: KIERAN_DEATH_RECORD_GIF_PATH,
+} as const;

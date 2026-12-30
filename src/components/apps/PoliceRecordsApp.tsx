@@ -1,8 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, FileText, Info, Search, X } from 'lucide-react';
 import { assetUrl } from '../../utils/assetUrl';
 import {
+  KIERAN_DEATH_RECORD,
   POLICE_PORTAL_INFO,
+  SERAPHIMS_FIRE_AUDIO_URL,
   arrestRecords,
 } from '../../config/policeRecordsData';
 import type { ArrestRecord, PoliceDivisionId } from '../../config/policeRecordsData';
@@ -67,20 +69,160 @@ const DIVISION_TABS: Array<{ id: PoliceDivisionId; label: string }> = [
   { id: 'death-records', label: 'Death Records' },
 ];
 
-export function PoliceRecordsApp() {
+interface PoliceRecordsAppProps {
+  isTabActive?: boolean;
+  systemVolume?: number;
+}
+
+export function PoliceRecordsApp({
+  isTabActive = true,
+  systemVolume = 68,
+}: PoliceRecordsAppProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const gestureCleanupRef = useRef<(() => void) | null>(null);
   const [activeDivision, setActiveDivision] = useState<PoliceDivisionId>('arrest-records');
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
+  const [isKieranRecordOpen, setIsKieranRecordOpen] = useState(false);
+  const [kieranTriggerKey, setKieranTriggerKey] = useState(0);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [classificationFilter, setClassificationFilter] = useState('all');
 
-  const scrollToTop = () => {
+  const scrollToTop = useCallback(() => {
     if (scrollerRef.current) {
       scrollerRef.current.scrollTop = 0;
     }
+  }, []);
+
+  const clearAutoplayFallback = useCallback(() => {
+    if (gestureCleanupRef.current) {
+      gestureCleanupRef.current();
+      gestureCleanupRef.current = null;
+    }
+  }, []);
+
+  const stopKieranAudio = useCallback(() => {
+    clearAutoplayFallback();
+    const audio = audioRef.current;
+    if (!audio) return;
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+    } catch {
+      // Ignore media pause/reset errors
+    }
+  }, [clearAutoplayFallback]);
+
+  const getModerateVolume = useCallback(
+    () => Math.max(0, Math.min(1, (systemVolume / 100) * 0.48)),
+    [systemVolume],
+  );
+
+  // Sync audio volume whenever system volume changes
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = getModerateVolume();
+    }
+  }, [getModerateVolume]);
+
+  // Create and clean up single HTML5 audio instance
+  useEffect(() => {
+    const audio = new Audio();
+    audio.src = SERAPHIMS_FIRE_AUDIO_URL;
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = getModerateVolume();
+    audioRef.current = audio;
+
+    return () => {
+      clearAutoplayFallback();
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.removeAttribute('src');
+        audio.load();
+      } catch {
+        // Ignore media teardown errors
+      }
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const startKieranAudio = useCallback(() => {
+    clearAutoplayFallback();
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = getModerateVolume();
+    audio.loop = true;
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // Ignore seek errors before metadata loads
+    }
+
+    const attempt = audio.play();
+    if (attempt && typeof attempt.catch === 'function') {
+      attempt.catch(() => {
+        const resumeOnGesture = () => {
+          clearAutoplayFallback();
+          if (audioRef.current) {
+            audioRef.current.volume = getModerateVolume();
+            audioRef.current.play().catch(() => {});
+          }
+        };
+        window.addEventListener('pointerdown', resumeOnGesture, { once: true });
+        window.addEventListener('keydown', resumeOnGesture, { once: true });
+        gestureCleanupRef.current = () => {
+          window.removeEventListener('pointerdown', resumeOnGesture);
+          window.removeEventListener('keydown', resumeOnGesture);
+        };
+      });
+    }
+  }, [clearAutoplayFallback, getModerateVolume]);
+
+  const closeKieranRecord = useCallback(() => {
+    stopKieranAudio();
+    setIsKieranRecordOpen(false);
+    setSearchQuery('');
+  }, [stopKieranAudio]);
+
+  // Manage audio playback & reset cleanly when leaving the hidden record or switching browser tabs
+  useEffect(() => {
+    if (!isTabActive) {
+      if (isKieranRecordOpen) {
+        stopKieranAudio();
+        setIsKieranRecordOpen(false);
+        setSearchQuery('');
+      } else {
+        stopKieranAudio();
+      }
+    }
+  }, [isTabActive, isKieranRecordOpen, stopKieranAudio]);
+
+  useEffect(() => {
+    if (isKieranRecordOpen && isTabActive) {
+      startKieranAudio();
+    } else {
+      stopKieranAudio();
+    }
+  }, [isKieranRecordOpen, isTabActive, kieranTriggerKey, startKieranAudio, stopKieranAudio]);
+
+  const handleSearchChange = (value: string) => {
+    if (value.trim().toLowerCase() === 'kieran') {
+      setSelectedRecordId(null);
+      setSearchQuery('');
+      setIsKieranRecordOpen(true);
+      setKieranTriggerKey((k) => k + 1);
+      scrollToTop();
+      return;
+    }
+    setSearchQuery(value);
   };
 
   const uniqueDates = useMemo(() => {
@@ -138,23 +280,39 @@ export function PoliceRecordsApp() {
   };
 
   const switchDivision = (division: PoliceDivisionId) => {
+    if (isKieranRecordOpen) {
+      closeKieranRecord();
+    }
     setActiveDivision(division);
     setSelectedRecordId(null);
     scrollToTop();
   };
 
   const openRecord = (recordId: string) => {
+    if (isKieranRecordOpen) {
+      closeKieranRecord();
+    }
     setSelectedRecordId(recordId);
     scrollToTop();
   };
 
   return (
-    <div
-      ref={scrollerRef}
-      className="h-full w-full overflow-y-auto os-scroll bg-[#eef1f5] text-[#17212f] select-text flex flex-col"
-    >
-      {/* Top municipal banner */}
-      <div className="shrink-0 bg-[#081526] text-slate-300 text-[11px] px-4 sm:px-8 py-1.5 border-b border-white/10">
+    <div className="relative h-full w-full overflow-hidden">
+      <div
+        key={isKieranRecordOpen ? `kieran-${kieranTriggerKey}` : 'normal'}
+        ref={scrollerRef}
+        className={`h-full w-full overflow-y-auto os-scroll select-text flex flex-col transition-colors duration-300 ${
+          isKieranRecordOpen
+            ? 'bg-[#2a1517] text-[#171214] animate-kieran-entry-glitch'
+            : 'bg-[#eef1f5] text-[#17212f]'
+        }`}
+      >
+        {/* Top municipal banner */}
+        <div
+          className={`shrink-0 text-slate-300 text-[11px] px-4 sm:px-8 py-1.5 border-b border-white/10 ${
+            isKieranRecordOpen ? 'bg-[#1c0709]' : 'bg-[#081526]'
+          }`}
+        >
         <div className="max-w-[980px] mx-auto flex flex-wrap items-center justify-between gap-2">
           <span className="tracking-wide uppercase font-medium">
             Official Website · City of Union City
@@ -164,7 +322,13 @@ export function PoliceRecordsApp() {
       </div>
 
       {/* Department masthead */}
-      <header className="shrink-0 bg-[#0f2544] text-white border-b-4 border-[#97a8bd]">
+      <header
+        className={`shrink-0 text-white border-b-4 ${
+          isKieranRecordOpen
+            ? 'bg-[#2d0c10] border-[#6e3a3f]'
+            : 'bg-[#0f2544] border-[#97a8bd]'
+        }`}
+      >
         <div className="max-w-[980px] mx-auto px-4 sm:px-8 py-6 sm:py-7 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
           <DepartmentSeal className="w-14 h-14 sm:w-16 sm:h-16 shrink-0" />
           <div className="min-w-0">
@@ -181,10 +345,15 @@ export function PoliceRecordsApp() {
         </div>
 
         {/* Division navigation */}
-        <nav aria-label="Public records divisions" className="bg-[#0b1c34] border-t border-white/12">
+        <nav
+          aria-label="Public records divisions"
+          className={`border-t border-white/12 ${
+            isKieranRecordOpen ? 'bg-[#21080b]' : 'bg-[#0b1c34]'
+          }`}
+        >
           <div className="max-w-[980px] mx-auto px-2 sm:px-8 flex items-center gap-1 overflow-x-auto no-scrollbar">
             {DIVISION_TABS.map((tab) => {
-              const isActive = activeDivision === tab.id;
+              const isActive = !isKieranRecordOpen && activeDivision === tab.id;
               return (
                 <button
                   key={tab.id}
@@ -206,18 +375,200 @@ export function PoliceRecordsApp() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-[980px] w-full mx-auto px-4 sm:px-8 py-7 sm:py-9">
-        {activeDivision !== 'arrest-records' ? (
-          <section className="bg-white border border-slate-300 shadow-xs px-6 sm:px-10 py-14 text-center">
-            <div className="w-11 h-11 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center mx-auto mb-4 text-[#163056]">
-              <FileText className="w-5 h-5" />
-            </div>
-            <h2 className="text-[18px] font-bold tracking-[0.04em] uppercase text-[#0f2544]">
-              {activeDivision === 'missing-persons' ? 'Missing Persons' : 'Death Records'}
-            </h2>
-            <p className="mt-2.5 text-[14px] text-slate-600">
-              {POLICE_PORTAL_INFO.unavailableNotice}
-            </p>
-          </section>
+        {isKieranRecordOpen ? (
+          /* Hidden Corrupted Confirmed Death Record */
+          <div className="space-y-4 animate-kieran-subtle-flicker">
+            <button
+              type="button"
+              onClick={() => {
+                closeKieranRecord();
+                scrollToTop();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#f4eaeb] border border-[#8e575c] text-[12.5px] font-semibold text-[#3f1116] hover:bg-[#ebd9db] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Return to Arrest Records</span>
+            </button>
+
+            <article className="bg-[#f5eded] border border-[#7c3c42] shadow-[0_12px_36px_rgba(20,2,4,0.45)] animate-kieran-micro-shift">
+              {/* Official Document Header */}
+              <div className="bg-[#2c090d] text-white px-6 sm:px-9 py-5 border-b-2 border-[#944b52] flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <DepartmentSeal className="w-11 h-11 shrink-0 opacity-90" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#d8b4b8]">
+                      Official Public Record Document
+                    </div>
+                    <h2 className="text-[19px] sm:text-[22px] font-bold tracking-[0.05em] text-white">
+                      CONFIRMED DEATH RECORD
+                    </h2>
+                  </div>
+                </div>
+                <div className="text-left sm:text-right shrink-0">
+                  <div className="text-[10.5px] uppercase tracking-[0.14em] text-[#d8b4b8]">
+                    ID
+                  </div>
+                  <div className="font-mono text-[15px] font-bold text-white">
+                    {KIERAN_DEATH_RECORD.id}
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-6 sm:px-9 py-7 space-y-7 text-[#1c1012]">
+                {/* Primary Record Details & Victim Photograph */}
+                <section>
+                  <div className="flex flex-col-reverse md:flex-row md:items-start justify-between gap-6 md:gap-8">
+                    <dl className="flex-1 space-y-3 text-[14px] leading-relaxed">
+                      <div>
+                        <dt className="inline font-bold text-[#2b090d]">ID:</dt>{' '}
+                        <dd className="inline font-bold font-mono text-[#1c1012]">
+                          {KIERAN_DEATH_RECORD.id}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-bold text-[#2b090d]">Full Name:</dt>{' '}
+                        <dd className="inline text-[#1c1012]">
+                          {KIERAN_DEATH_RECORD.fullName}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-bold text-[#2b090d]">Date of Death:</dt>{' '}
+                        <dd className="inline text-[#1c1012]">
+                          {KIERAN_DEATH_RECORD.dateOfDeath}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-bold text-[#2b090d]">Location of Death:</dt>{' '}
+                        <dd className="inline text-[#1c1012]">
+                          {KIERAN_DEATH_RECORD.locationOfDeath}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-bold text-[#2b090d]">Date Confirmed:</dt>{' '}
+                        <dd className="inline text-[#1c1012]">
+                          {KIERAN_DEATH_RECORD.dateConfirmed}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-bold text-[#2b090d]">Confirming Authority:</dt>{' '}
+                        <dd className="inline text-[#1c1012]">
+                          {KIERAN_DEATH_RECORD.confirmingAuthority}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-bold text-[#2b090d]">Reported Cause of Death:</dt>{' '}
+                        <dd className="inline text-[#1c1012]">
+                          {KIERAN_DEATH_RECORD.reportedCauseOfDeath}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-bold text-[#2b090d]">Case Status:</dt>{' '}
+                        <dd className="inline text-[#1c1012]">
+                          {KIERAN_DEATH_RECORD.caseStatus}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <figure className="shrink-0 md:w-[250px] w-full max-w-[280px] mx-auto md:mx-0">
+                      <div className="border-2 border-[#6e2f35] p-1.5 bg-[#1c080a] shadow-md">
+                        <img
+                          src={assetUrl(KIERAN_DEATH_RECORD.image)}
+                          alt="Photograph of Kieran Krane"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-auto block"
+                        />
+                      </div>
+                      <figcaption className="mt-2 text-[10.5px] uppercase tracking-[0.12em] text-[#5e3136] text-center font-semibold">
+                        Victim Photograph — On File
+                      </figcaption>
+                    </figure>
+                  </div>
+                </section>
+
+                {/* ADDITIONAL INFORMATION */}
+                <section>
+                  <h3 className="text-[12.5px] font-bold tracking-[0.14em] uppercase text-[#2c090d] pb-1.5 border-b-2 border-[#591b21]">
+                    ADDITIONAL INFORMATION
+                  </h3>
+                  <div className="mt-4 space-y-3.5 text-[14px] leading-relaxed text-[#221416]">
+                    {KIERAN_DEATH_RECORD.additionalInformation.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </div>
+                </section>
+
+                {/* ASSOCIATED INFORMATION */}
+                <section>
+                  <h3 className="text-[12.5px] font-bold tracking-[0.14em] uppercase text-[#2c090d] pb-1.5 border-b-2 border-[#591b21]">
+                    ASSOCIATED INFORMATION
+                  </h3>
+                  <dl className="mt-4 space-y-2.5 text-[14px] leading-relaxed">
+                    {KIERAN_DEATH_RECORD.associatedInformation.map((item) => (
+                      <div key={item.label}>
+                        <dt className="inline font-bold text-[#2b090d]">{item.label}:</dt>{' '}
+                        <dd className="inline text-[#1c1012]">{item.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+
+                <hr className="border-t border-[#b99397]" />
+
+                <p className="text-[13px] leading-relaxed text-[#381c1f]">
+                  <strong className="font-bold text-[#2b090d]">NOTICE:</strong>{' '}
+                  {KIERAN_DEATH_RECORD.notice}
+                </p>
+              </div>
+
+              {/* Official Document Footer */}
+              <footer className="bg-[#e8dbdc] border-t border-[#b88f94] px-6 sm:px-9 py-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#4d262b]">
+                <span className="font-semibold text-[#2c090d]">
+                  {POLICE_PORTAL_INFO.footerDepartment}
+                </span>
+                <span className="font-mono text-[11.5px] text-[#4d262b]">
+                  {POLICE_PORTAL_INFO.footerRecordTag}
+                </span>
+              </footer>
+            </article>
+          </div>
+        ) : activeDivision !== 'arrest-records' ? (
+          <div className="space-y-5">
+            <section className="bg-white border border-slate-300 p-4">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Search by name, record number, incident, or department"
+                  aria-label="Search public records"
+                  className="w-full h-9 pl-9 pr-8 border border-slate-300 bg-white text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#0f2544]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </section>
+
+            <section className="bg-white border border-slate-300 shadow-xs px-6 sm:px-10 py-14 text-center">
+              <div className="w-11 h-11 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center mx-auto mb-4 text-[#163056]">
+                <FileText className="w-5 h-5" />
+              </div>
+              <h2 className="text-[18px] font-bold tracking-[0.04em] uppercase text-[#0f2544]">
+                {activeDivision === 'missing-persons' ? 'Missing Persons' : 'Death Records'}
+              </h2>
+              <p className="mt-2.5 text-[14px] text-slate-600">
+                {POLICE_PORTAL_INFO.unavailableNotice}
+              </p>
+            </section>
+          </div>
         ) : selectedRecord ? (
           /* Detailed Official Arrest Record Document View */
           <div className="space-y-4">
@@ -470,7 +821,7 @@ export function PoliceRecordsApp() {
                   <input
                     type="text"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => handleSearchChange(e.target.value)}
                     placeholder="Search by name, record number, incident, or department"
                     aria-label="Search arrest records"
                     className="w-full h-9 pl-9 pr-8 border border-slate-300 bg-white text-[13px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-[#0f2544]"
@@ -645,12 +996,42 @@ export function PoliceRecordsApp() {
       </main>
 
       {/* Portal Footer */}
-      <footer className="shrink-0 bg-[#e2e7ee] border-t border-slate-300 px-4 sm:px-8 py-4 text-[11.5px] text-slate-600 mt-auto">
+      <footer
+        className={`shrink-0 border-t px-4 sm:px-8 py-4 text-[11.5px] mt-auto ${
+          isKieranRecordOpen
+            ? 'bg-[#21090c] border-[#5c262c] text-[#caa9ad]'
+            : 'bg-[#e2e7ee] border-slate-300 text-slate-600'
+        }`}
+      >
         <div className="max-w-[980px] mx-auto flex flex-wrap items-center justify-between gap-2">
           <span>{POLICE_PORTAL_INFO.footerDepartment}</span>
           <span className="font-mono">{POLICE_PORTAL_INFO.footerRecordTag}</span>
         </div>
       </footer>
+      </div>
+
+      {/* Restrained reddish tint, scanline interference & brief glitch overlay */}
+      {isKieranRecordOpen && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+        >
+          {/* Reddish tint & subtle darkening vignette */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, rgba(135, 14, 22, 0.14) 0%, rgba(72, 6, 12, 0.34) 72%, rgba(16, 2, 4, 0.56) 100%)',
+            }}
+          />
+          {/* Subtle scanlines */}
+          <div className="absolute inset-0 kieran-scanlines opacity-55" />
+          {/* Occasional drifting horizontal interference band */}
+          <div className="absolute inset-x-0 h-[18%] bg-gradient-to-b from-transparent via-[#ff3b3b]/10 to-transparent animate-kieran-scan-sweep" />
+          {/* Brief slice disturbance */}
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-[#ff5a5a]/35 animate-kieran-noise-band" />
+        </div>
+      )}
     </div>
   );
 }

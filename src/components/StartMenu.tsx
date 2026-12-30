@@ -69,7 +69,7 @@ export function StartMenu({
             {q ? 'Applications' : 'Pinned'}
           </div>
           {filteredApps.length > 0 ? (
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
               {filteredApps.map((appId) => {
                 const def = APP_DEFINITIONS[appId];
                 const isUnavailable = appId === 'browser' && !BROWSER_ENABLED;

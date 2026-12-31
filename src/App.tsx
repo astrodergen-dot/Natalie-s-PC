@@ -21,6 +21,9 @@ export default function App() {
       notes={os.notes}
       settings={os.settings}
       unlockedEarpieceTrackIds={os.unlockedEarpieceTrackIds}
+      hiddenQuestionState={os.hiddenQuestionState}
+      jebUnlockedUsbVideoIds={os.jebUnlockedUsbVideoIds}
+      whatYouWantUsed={os.whatYouWantUsed}
       windows={os.windows}
       activeWindowId={os.activeWindowId}
       toasts={os.toasts}
@@ -49,6 +52,11 @@ export default function App() {
       onDeleteNote={os.deleteNote}
       onUpdateSettings={os.updateSettings}
       onUnlockEarpieceTrack={os.unlockEarpieceTrack}
+      onUpdateHiddenQuestionState={os.updateHiddenQuestionState}
+      onUnlockAllJebUsbVideos={os.unlockAllJebUsbVideos}
+      onMarkWhatYouWantUsed={os.markWhatYouWantUsed}
+      onResetHiddenQuestion={os.resetHiddenQuestion}
+      onRelockJebUsbVideos={os.relockJebUsbVideos}
       onResetOSData={os.resetOSData}
     />
   );

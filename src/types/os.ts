@@ -89,6 +89,14 @@ export interface WindowState {
   payload?: WindowPayload;
 }
 
+export interface HiddenQuestionState {
+  answered: boolean;
+  jebStarted: boolean;
+  jebCompleted: boolean;
+  responseText: string | null;
+  responseTone: 'white' | 'purple' | 'video' | null;
+}
+
 export interface PersistedOSData {
   version: number;
   fsNodes: FSNode[];
@@ -96,6 +104,9 @@ export interface PersistedOSData {
   notes: NoteItem[];
   settings: OSSettings;
   unlockedEarpieceTrackIds?: string[];
+  hiddenQuestionState?: HiddenQuestionState;
+  jebUnlockedUsbVideoIds?: string[];
+  whatYouWantUsed?: boolean;
 }
 
 export interface AppDefinition {

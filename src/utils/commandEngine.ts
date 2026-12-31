@@ -1,4 +1,5 @@
 import {
+  CONDUIT_VIDEO_ID,
   CRIMINAL_VIDEO_ID,
   FREEBIRD_YRAM_VIDEO_ID,
   JOSUAN_VIDEO_ID,
@@ -50,9 +51,11 @@ export interface CommandResult {
   triggerGlitch?: 'odin';
   triggerMemorial?: 'jeb';
   triggerTimeLoop?: 'timeloop';
+  triggerWhatYouWant?: boolean;
   setWallpaperId?: string;
   closeTab?: boolean;
   unlockTrackId?: string;
+  debugAction?: 'reset-hidden-question' | 'relock-jeb-usb-videos';
 }
 
 export interface ProcessCommandOutcome {
@@ -62,9 +65,11 @@ export interface ProcessCommandOutcome {
   triggerGlitch?: 'odin';
   triggerMemorial?: 'jeb';
   triggerTimeLoop?: 'timeloop';
+  triggerWhatYouWant?: boolean;
   setWallpaperId?: string;
   closeTab?: boolean;
   unlockTrackId?: string;
+  debugAction?: 'reset-hidden-question' | 'relock-jeb-usb-videos';
 }
 
 export type CommandHandler = (context: CommandExecutionContext) => CommandResult | void;
@@ -118,6 +123,8 @@ const VIDEO_TRIGGER_MAP: Record<string, string> = {
   criminal: CRIMINAL_VIDEO_ID,
   // Love.mp4
   love: LOVE_VIDEO_ID,
+  // Conduit.mp4
+  conduit: CONDUIT_VIDEO_ID,
 };
 const ODIN_GLITCH_PHRASES = new Set(['odin', 'daschund', 'dog', 'sausage', 'salchicha']);
 const RICKROLL_PHRASES = new Set([
@@ -226,6 +233,9 @@ const CHARACTER_TEXT_REPLY_MAP: Record<string, string> = {
   'andy rivers': 'I owe everything to you, thank you so much for everything (from Fab)',
   rivers: 'I owe everything to you, thank you so much for everything (from Fab)',
   andrew: 'I owe everything to you, thank you so much for everything (from Fab)',
+  // April 22
+  'april 22': 'he loves to read',
+  'april 22 2121': 'he loves to read',
 };
 
 /**
@@ -380,6 +390,39 @@ export function processCommand(
         commandHistory: nextCommandHistory,
       },
       unlockTrackId: YOUR_WORLD_WILL_FAIL_TRACK_ID,
+    };
+  }
+
+  if (normalizedPhrase === 'what you want') {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      triggerWhatYouWant: true,
+    };
+  }
+
+  if (normalizedPhrase === 'cd+') {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      debugAction: 'reset-hidden-question',
+    };
+  }
+
+  if (normalizedPhrase === 'bnm+') {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      debugAction: 'relock-jeb-usb-videos',
     };
   }
 

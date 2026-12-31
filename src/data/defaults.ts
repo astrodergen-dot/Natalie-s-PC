@@ -174,7 +174,8 @@ export const DESKTOP_SHORTCUTS: AppDefinition['id'][] = [
   'earpiece',
 ];
 
-export function buildUsbFSNodes(): FSNode[] {
+export function buildUsbFSNodes(unlockedVideoIds: string[] = []): FSNode[] {
+  const unlockedSet = new Set(unlockedVideoIds);
   const mountDate = '2026-12-22T12:00:00.000Z';
   const nodes: FSNode[] = [
     {
@@ -249,7 +250,7 @@ export function buildUsbFSNodes(): FSNode[] {
         thumbnail: video.thumbnail ?? '',
         description: video.description ?? '',
         url: video.url,
-        corrupted: Boolean(video.corrupted),
+        corrupted: Boolean(video.corrupted) && !unlockedSet.has(video.id),
       },
     });
   }

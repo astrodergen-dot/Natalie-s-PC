@@ -11,6 +11,7 @@ import {
 import type {
   AppId,
   FSNode,
+  HiddenQuestionState,
   NoteItem,
   OSSettings,
   ToastMessage,
@@ -48,7 +49,10 @@ import { ScaryGlitchOverlay } from './ScaryGlitchOverlay';
 import { StartMenu } from './StartMenu';
 import { Taskbar } from './Taskbar';
 import { TimeLoopOverlay } from './TimeLoopOverlay';
+import { WhatYouWantOverlay } from './WhatYouWantOverlay';
 import { WindowFrame } from './WindowFrame';
+
+const WHAT_YOU_WANT_DURATION_MS = 5000;
 
 function EjectIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
@@ -67,6 +71,9 @@ interface DesktopProps {
   notes: NoteItem[];
   settings: OSSettings;
   unlockedEarpieceTrackIds: string[];
+  hiddenQuestionState: HiddenQuestionState;
+  jebUnlockedUsbVideoIds: string[];
+  whatYouWantUsed: boolean;
   windows: WindowState[];
   activeWindowId: string | null;
   toasts: ToastMessage[];
@@ -95,6 +102,11 @@ interface DesktopProps {
   onDeleteNote: (id: string) => void;
   onUpdateSettings: (patch: Partial<OSSettings>) => void;
   onUnlockEarpieceTrack: (trackId: string) => void;
+  onUpdateHiddenQuestionState: (next: HiddenQuestionState) => void;
+  onUnlockAllJebUsbVideos: () => void;
+  onMarkWhatYouWantUsed: () => void;
+  onResetHiddenQuestion: () => void;
+  onRelockJebUsbVideos: () => void;
   onResetOSData: () => void;
 }
 
@@ -106,6 +118,9 @@ export function Desktop({
   notes,
   settings,
   unlockedEarpieceTrackIds,
+  hiddenQuestionState,
+  jebUnlockedUsbVideoIds,
+  whatYouWantUsed,
   windows,
   activeWindowId,
   toasts,
@@ -134,6 +149,11 @@ export function Desktop({
   onDeleteNote,
   onUpdateSettings,
   onUnlockEarpieceTrack,
+  onUpdateHiddenQuestionState,
+  onUnlockAllJebUsbVideos,
+  onMarkWhatYouWantUsed,
+  onResetHiddenQuestion,
+  onRelockJebUsbVideos,
   onResetOSData,
 }: DesktopProps) {
   const [selectedShortcut, setSelectedShortcut] = useState<string | null>(null);
@@ -143,7 +163,7 @@ export function Desktop({
     createInitialTerminalSession(),
   );
   const [cmdDraft, setCmdDraft] = useState('');
-  const [activeOverlay, setActiveOverlay] = useState<'none' | 'odin' | 'jeb' | 'timeloop'>('none');
+  const [activeOverlay, setActiveOverlay] = useState<'none' | 'odin' | 'jeb' | 'timeloop' | 'what-you-want'>('none');
   const overlayTimerRef = useRef<number | null>(null);
   const stopOverlayAudioRef = useRef<(() => void) | null>(null);
   const [contextMenu, setContextMenu] = useState<{
@@ -209,6 +229,21 @@ export function Desktop({
       stopActiveOverlay();
     }, TIME_LOOP_DURATION_MS);
   }, [settings.volume, stopActiveOverlay]);
+
+  const triggerWhatYouWantSequence = useCallback(() => {
+    if (whatYouWantUsed) return;
+    onMarkWhatYouWantUsed();
+    stopActiveOverlay();
+    setIsStartOpen(false);
+    setContextMenu(null);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    setActiveOverlay('what-you-want');
+    overlayTimerRef.current = window.setTimeout(() => {
+      stopActiveOverlay();
+    }, WHAT_YOU_WANT_DURATION_MS);
+  }, [whatYouWantUsed, onMarkWhatYouWantUsed, stopActiveOverlay]);
 
   useEffect(() => {
     return () => {
@@ -548,6 +583,7 @@ export function Desktop({
               videoId={win.payload?.videoId}
               replayNonce={win.payload?.navNonce}
               initialVolume={settings.volume}
+              unlockedVideoIds={jebUnlockedUsbVideoIds}
               onClose={() => onCloseWindow(win.id)}
               onUpdateTitle={(title) => onUpdateWindowTitle(win.id, title)}
             />
@@ -563,7 +599,12 @@ export function Desktop({
           )}
 
           {win.appId === 'browser' && BROWSER_ENABLED && (
-            <BrowserApp systemVolume={settings.volume} />
+            <BrowserApp
+              systemVolume={settings.volume}
+              hiddenQuestionState={hiddenQuestionState}
+              onUpdateHiddenQuestionState={onUpdateHiddenQuestionState}
+              onUnlockAllJebUsbVideos={onUnlockAllJebUsbVideos}
+            />
           )}
 
           {win.appId === 'earpiece' && (
@@ -607,12 +648,22 @@ export function Desktop({
                   triggerGlitch,
                   triggerMemorial,
                   triggerTimeLoop,
+                  triggerWhatYouWant,
                   setWallpaperId,
                   closeTab,
                   unlockTrackId,
+                  debugAction,
                 } = processCommand(rawInput, cmdSession);
                 setCmdSession(nextSession);
                 setCmdDraft('');
+                if (debugAction === 'reset-hidden-question') {
+                  onResetHiddenQuestion();
+                  return;
+                }
+                if (debugAction === 'relock-jeb-usb-videos') {
+                  onRelockJebUsbVideos();
+                  return;
+                }
                 if (closeTab) {
                   try {
                     window.close();
@@ -640,6 +691,10 @@ export function Desktop({
                 }
                 if (triggerTimeLoop === 'timeloop') {
                   triggerTimeLoopSequence();
+                  return;
+                }
+                if (triggerWhatYouWant) {
+                  triggerWhatYouWantSequence();
                   return;
                 }
                 if (unlockTrackId) {
@@ -743,6 +798,7 @@ export function Desktop({
       {activeOverlay === 'odin' && <ScaryGlitchOverlay />}
       {activeOverlay === 'jeb' && <JebMemorialOverlay />}
       {activeOverlay === 'timeloop' && <TimeLoopOverlay />}
+      {activeOverlay === 'what-you-want' && <WhatYouWantOverlay />}
     </div>
   );
 }

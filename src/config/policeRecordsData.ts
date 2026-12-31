@@ -131,6 +131,8 @@ export const missingPersonsRecords: Record<string, never>[] = [];
 export const deathRecords: Record<string, never>[] = [];
 
 export const SERAPHIMS_FIRE_AUDIO_URL = buildR2Url('SeraphimsFire.MP3');
+export const DARK_AUDIO_URL = buildR2Url('Dark.mp3');
+export const FALLEN_VIDEO_URL = buildR2Url('fallen.mp4');
 export const KIERAN_DEATH_RECORD_GIF_PATH = '/assets/aistudio/Kieransuffers_afc30e6d.gif';
 
 export const KIERAN_DEATH_RECORD = {

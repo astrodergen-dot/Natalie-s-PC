@@ -259,6 +259,7 @@ export const TORN_VIDEO_ID = 'cmd-torn';
 export const FREEBIRD_YRAM_VIDEO_ID = 'cmd-freebird-yram';
 export const CRIMINAL_VIDEO_ID = 'cmd-criminal';
 export const LOVE_VIDEO_ID = 'cmd-love';
+export const CONDUIT_VIDEO_ID = 'cmd-conduit';
 
 /**
  * Cloud videos triggered directly (e.g. via Command Prompt) that do NOT appear
@@ -314,6 +315,15 @@ export const hiddenCloudVideos: CloudflareVideoEntry[] = [
     id: LOVE_VIDEO_ID,
     name: 'Love',
     url: buildR2Url('Love.mp4'),
+    extension: 'mp4',
+    thumbnail: '',
+    duration: '',
+    corrupted: false,
+  },
+  {
+    id: CONDUIT_VIDEO_ID,
+    name: 'Conduit',
+    url: buildR2Url('Conduit.mp4'),
     extension: 'mp4',
     thumbnail: '',
     duration: '',

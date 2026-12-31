@@ -28,6 +28,7 @@ interface VideoPlayerAppProps {
   videoId?: string;
   replayNonce?: number;
   initialVolume: number;
+  unlockedVideoIds?: string[];
   onClose: () => void;
   onUpdateTitle: (title: string) => void;
 }
@@ -48,6 +49,7 @@ export function VideoPlayerApp({
   videoId,
   replayNonce,
   initialVolume,
+  unlockedVideoIds = [],
   onClose,
   onUpdateTitle,
 }: VideoPlayerAppProps) {
@@ -56,7 +58,7 @@ export function VideoPlayerApp({
     [videoId],
   );
 
-  const isCorrupted = Boolean(video?.corrupted);
+  const isCorrupted = Boolean(video?.corrupted) && !unlockedVideoIds.includes(video!.id);
   const resolvedUrl = video ? resolveVideoUrl(video.url) : '';
   const playbackKind = video ? detectVideoPlaybackKind(video.url) : 'unconfigured';
   const extension = video ? getVideoExtension(video) : 'mp4';
@@ -153,6 +155,7 @@ export function VideoPlayerApp({
     } else {
       el.src = resolvedUrl;
       el.load();
+      el.play().catch(() => {});
     }
 
     return () => {

@@ -12,10 +12,11 @@ import {
   createInitialFSNodes,
   createInitialNotes,
 } from '../data/defaults';
-import { findCloudVideoById } from '../config/cloudflareVideos';
+import { cloudflareVideos, findCloudVideoById } from '../config/cloudflareVideos';
 import type {
   AppId,
   FSNode,
+  HiddenQuestionState,
   NoteItem,
   OSSettings,
   PersistedOSData,
@@ -24,7 +25,16 @@ import type {
   WindowPayload,
   WindowState,
 } from '../types/os';
+
 import { playUsbConnectSound, playUsbDisconnectSound } from '../utils/sounds';
+
+export const DEFAULT_HIDDEN_QUESTION_STATE: HiddenQuestionState = {
+  answered: false,
+  jebStarted: false,
+  jebCompleted: false,
+  responseText: null,
+  responseTone: null,
+};
 
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -49,6 +59,9 @@ function loadPersistedState(): PersistedOSData {
         notes: createInitialNotes(),
         settings: { ...DEFAULT_SETTINGS },
         unlockedEarpieceTrackIds: [],
+        hiddenQuestionState: { ...DEFAULT_HIDDEN_QUESTION_STATE },
+        jebUnlockedUsbVideoIds: [],
+        whatYouWantUsed: false,
       };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedOSData>;
@@ -56,6 +69,21 @@ function loadPersistedState(): PersistedOSData {
       Array.isArray(parsed.fsNodes) && parsed.fsNodes.some((n) => n.id === ROOT_FOLDER_ID)
         ? parsed.fsNodes
         : createInitialFSNodes();
+    const rawHq = parsed.hiddenQuestionState;
+    const hiddenQuestionState: HiddenQuestionState = rawHq && typeof rawHq === 'object'
+      ? {
+          answered: Boolean(rawHq.answered),
+          jebStarted: Boolean(rawHq.jebStarted),
+          jebCompleted: Boolean(rawHq.jebCompleted),
+          responseText: typeof rawHq.responseText === 'string' ? rawHq.responseText : null,
+          responseTone:
+            rawHq.responseTone === 'white' ||
+            rawHq.responseTone === 'purple' ||
+            rawHq.responseTone === 'video'
+              ? rawHq.responseTone
+              : null,
+        }
+      : { ...DEFAULT_HIDDEN_QUESTION_STATE };
 
     return {
       version: STATE_VERSION,
@@ -69,6 +97,11 @@ function loadPersistedState(): PersistedOSData {
       unlockedEarpieceTrackIds: Array.isArray(parsed.unlockedEarpieceTrackIds)
         ? parsed.unlockedEarpieceTrackIds.filter((id): id is string => typeof id === 'string')
         : [],
+      hiddenQuestionState,
+      jebUnlockedUsbVideoIds: Array.isArray(parsed.jebUnlockedUsbVideoIds)
+        ? parsed.jebUnlockedUsbVideoIds.filter((id): id is string => typeof id === 'string')
+        : [],
+      whatYouWantUsed: Boolean(parsed.whatYouWantUsed),
     };
   } catch {
     return {
@@ -78,6 +111,9 @@ function loadPersistedState(): PersistedOSData {
       notes: createInitialNotes(),
       settings: { ...DEFAULT_SETTINGS },
       unlockedEarpieceTrackIds: [],
+      hiddenQuestionState: { ...DEFAULT_HIDDEN_QUESTION_STATE },
+      jebUnlockedUsbVideoIds: [],
+      whatYouWantUsed: false,
     };
   }
 }
@@ -173,6 +209,15 @@ export function useOSState() {
   const [unlockedEarpieceTrackIds, setUnlockedEarpieceTrackIds] = useState<string[]>(
     initialRef.current.unlockedEarpieceTrackIds ?? [],
   );
+  const [hiddenQuestionState, setHiddenQuestionState] = useState<HiddenQuestionState>(
+    initialRef.current.hiddenQuestionState ?? { ...DEFAULT_HIDDEN_QUESTION_STATE },
+  );
+  const [jebUnlockedUsbVideoIds, setJebUnlockedUsbVideoIds] = useState<string[]>(
+    initialRef.current.jebUnlockedUsbVideoIds ?? [],
+  );
+  const [whatYouWantUsed, setWhatYouWantUsed] = useState<boolean>(
+    Boolean(initialRef.current.whatYouWantUsed),
+  );
 
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [isUsbConnected, setIsUsbConnected] = useState<boolean>(() => loadUsbConnected());
@@ -180,7 +225,10 @@ export function useOSState() {
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const zCounterRef = useRef(20);
-  const usbNodes = useMemo(() => buildUsbFSNodes(), []);
+  const usbNodes = useMemo(
+    () => buildUsbFSNodes(jebUnlockedUsbVideoIds),
+    [jebUnlockedUsbVideoIds],
+  );
   const allFsNodes = useMemo(
     () => (isUsbConnected ? [...fsNodes, ...usbNodes] : fsNodes),
     [fsNodes, isUsbConnected, usbNodes],
@@ -196,12 +244,24 @@ export function useOSState() {
         notes,
         settings,
         unlockedEarpieceTrackIds,
+        hiddenQuestionState,
+        jebUnlockedUsbVideoIds,
+        whatYouWantUsed,
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors gracefully
     }
-  }, [fsNodes, trash, notes, settings, unlockedEarpieceTrackIds]);
+  }, [
+    fsNodes,
+    trash,
+    notes,
+    settings,
+    unlockedEarpieceTrackIds,
+    hiddenQuestionState,
+    jebUnlockedUsbVideoIds,
+    whatYouWantUsed,
+  ]);
 
   // Persist USB connection state in sessionStorage
   useEffect(() => {
@@ -673,6 +733,31 @@ export function useOSState() {
     [notify],
   );
 
+  const updateHiddenQuestionState = useCallback((next: HiddenQuestionState) => {
+    setHiddenQuestionState(next);
+  }, []);
+
+  const unlockAllJebUsbVideos = useCallback(() => {
+    // Track only videos that were originally unavailable so relocking restores original state
+    const originallyUnavailableIds = cloudflareVideos
+      .filter((v) => Boolean(v.corrupted))
+      .map((v) => v.id);
+    setJebUnlockedUsbVideoIds(originallyUnavailableIds);
+  }, []);
+
+  const markWhatYouWantUsed = useCallback(() => {
+    setWhatYouWantUsed(true);
+  }, []);
+
+  const resetHiddenQuestion = useCallback(() => {
+    setHiddenQuestionState({ ...DEFAULT_HIDDEN_QUESTION_STATE });
+    setWhatYouWantUsed(false);
+  }, []);
+
+  const relockJebUsbVideos = useCallback(() => {
+    setJebUnlockedUsbVideoIds([]);
+  }, []);
+
   const resetOSData = useCallback(() => {
     const freshNodes = createInitialFSNodes();
     const freshNotes = createInitialNotes();
@@ -683,6 +768,9 @@ export function useOSState() {
     setSettings(freshSettings);
     unlockedEarpieceTrackIdsRef.current = [];
     setUnlockedEarpieceTrackIds([]);
+    setHiddenQuestionState({ ...DEFAULT_HIDDEN_QUESTION_STATE });
+    setJebUnlockedUsbVideoIds([]);
+    setWhatYouWantUsed(false);
     window.localStorage.removeItem(STORAGE_KEY);
     notify('Computer reset to default state', 'success');
   }, [notify]);
@@ -709,6 +797,9 @@ export function useOSState() {
     notes,
     settings,
     unlockedEarpieceTrackIds,
+    hiddenQuestionState,
+    jebUnlockedUsbVideoIds,
+    whatYouWantUsed,
     windows,
     activeWindowId,
     toasts,
@@ -733,6 +824,11 @@ export function useOSState() {
     deleteNote,
     updateSettings,
     unlockEarpieceTrack,
+    updateHiddenQuestionState,
+    unlockAllJebUsbVideos,
+    markWhatYouWantUsed,
+    resetHiddenQuestion,
+    relockJebUsbVideos,
     resetOSData,
   };
 }

@@ -8,6 +8,8 @@ import {
   arrestRecords,
 } from '../../config/policeRecordsData';
 import type { ArrestRecord, PoliceDivisionId } from '../../config/policeRecordsData';
+import type { HiddenQuestionState } from '../../types/os';
+import { HiddenQuestionView } from './HiddenQuestionView';
 
 function DepartmentSeal({ className = 'w-14 h-14' }: { className?: string }) {
   return (
@@ -72,11 +74,17 @@ const DIVISION_TABS: Array<{ id: PoliceDivisionId; label: string }> = [
 interface PoliceRecordsAppProps {
   isTabActive?: boolean;
   systemVolume?: number;
+  hiddenQuestionState: HiddenQuestionState;
+  onUpdateHiddenQuestionState: (next: HiddenQuestionState) => void;
+  onUnlockAllJebUsbVideos: () => void;
 }
 
 export function PoliceRecordsApp({
   isTabActive = true,
   systemVolume = 68,
+  hiddenQuestionState,
+  onUpdateHiddenQuestionState,
+  onUnlockAllJebUsbVideos,
 }: PoliceRecordsAppProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -84,6 +92,7 @@ export function PoliceRecordsApp({
   const [activeDivision, setActiveDivision] = useState<PoliceDivisionId>('arrest-records');
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
   const [isKieranRecordOpen, setIsKieranRecordOpen] = useState(false);
+  const [isHiddenQuestionOpen, setIsHiddenQuestionOpen] = useState(false);
   const [kieranTriggerKey, setKieranTriggerKey] = useState(0);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -189,29 +198,53 @@ export function PoliceRecordsApp({
   const closeKieranRecord = useCallback(() => {
     stopKieranAudio();
     setIsKieranRecordOpen(false);
+    setIsHiddenQuestionOpen(false);
     setSearchQuery('');
   }, [stopKieranAudio]);
+
+  const openHiddenQuestion = useCallback(() => {
+    if (hiddenQuestionState.answered) return;
+    stopKieranAudio();
+    setIsHiddenQuestionOpen(true);
+  }, [hiddenQuestionState.answered, stopKieranAudio]);
+
+  const leaveHiddenQuestionToPortal = useCallback(() => {
+    stopKieranAudio();
+    setIsHiddenQuestionOpen(false);
+    setIsKieranRecordOpen(false);
+    setSelectedRecordId(null);
+    setSearchQuery('');
+    scrollToTop();
+  }, [stopKieranAudio, scrollToTop]);
 
   // Manage audio playback & reset cleanly when leaving the hidden record or switching browser tabs
   useEffect(() => {
     if (!isTabActive) {
+      stopKieranAudio();
+      if (isHiddenQuestionOpen) {
+        setIsHiddenQuestionOpen(false);
+      }
       if (isKieranRecordOpen) {
-        stopKieranAudio();
         setIsKieranRecordOpen(false);
         setSearchQuery('');
-      } else {
-        stopKieranAudio();
       }
     }
-  }, [isTabActive, isKieranRecordOpen, stopKieranAudio]);
+  }, [isTabActive, isKieranRecordOpen, isHiddenQuestionOpen, stopKieranAudio]);
 
   useEffect(() => {
-    if (isKieranRecordOpen && isTabActive) {
+    if (isKieranRecordOpen && !isHiddenQuestionOpen && isTabActive) {
       startKieranAudio();
     } else {
       stopKieranAudio();
     }
-  }, [isKieranRecordOpen, isTabActive, kieranTriggerKey, startKieranAudio, stopKieranAudio]);
+  }, [
+    isKieranRecordOpen,
+    isHiddenQuestionOpen,
+    isTabActive,
+    kieranTriggerKey,
+    startKieranAudio,
+    stopKieranAudio,
+  ]);
 
   const handleSearchChange = (value: string) => {
     if (value.trim().toLowerCase() === 'kieran') {
@@ -295,6 +328,19 @@ export function PoliceRecordsApp({
     setSelectedRecordId(recordId);
     scrollToTop();
   };
+
+  if (isHiddenQuestionOpen) {
+    return (
+      <HiddenQuestionView
+        isTabActive={isTabActive}
+        systemVolume={systemVolume}
+        state={hiddenQuestionState}
+        onUpdateState={onUpdateHiddenQuestionState}
+        onUnlockAllUsbVideos={onUnlockAllJebUsbVideos}
+        onGoBack={leaveHiddenQuestionToPortal}
+      />
+    );
+  }
 
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -530,6 +576,18 @@ export function PoliceRecordsApp({
                 </span>
               </footer>
             </article>
+
+            {!hiddenQuestionState.answered && (
+              <div className="pt-3 pb-1 text-center">
+                <button
+                  type="button"
+                  onClick={openHiddenQuestion}
+                  className="text-[12.5px] tracking-[0.14em] text-white font-medium hover:underline underline-offset-4 cursor-pointer animate-kieran-contact-glow"
+                >
+                  contact for more
+                </button>
+              </div>
+            )}
           </div>
         ) : activeDivision !== 'arrest-records' ? (
           <div className="space-y-5">

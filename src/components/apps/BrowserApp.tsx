@@ -23,6 +23,7 @@ import { RedditApp } from './RedditApp';
 import { OBITUARY_URL } from '../../config/obituaryData';
 import { POLICE_PORTAL_URL } from '../../config/policeRecordsData';
 import { REDDIT_URL } from '../../config/redditData';
+import type { HiddenQuestionState } from '../../types/os';
 
 interface MockPage {
   url: string;
@@ -220,9 +221,17 @@ let nextTabSeq = 4;
 
 interface BrowserAppProps {
   systemVolume?: number;
+  hiddenQuestionState: HiddenQuestionState;
+  onUpdateHiddenQuestionState: (next: HiddenQuestionState) => void;
+  onUnlockAllJebUsbVideos: () => void;
 }
 
-export function BrowserApp({ systemVolume = 68 }: BrowserAppProps) {
+export function BrowserApp({
+  systemVolume = 68,
+  hiddenQuestionState,
+  onUpdateHiddenQuestionState,
+  onUnlockAllJebUsbVideos,
+}: BrowserAppProps) {
   const [tabs, setTabs] = useState<BrowserTab[]>(() => [
     createTab('tab-1', INSTAGRAM_URL),
     createTab('tab-2', REDDIT_URL),
@@ -652,6 +661,9 @@ export function BrowserApp({ systemVolume = 68 }: BrowserAppProps) {
                   key={`${tab.id}-pd-${tab.refreshTick}`}
                   isTabActive={isActive}
                   systemVolume={systemVolume}
+                  hiddenQuestionState={hiddenQuestionState}
+                  onUpdateHiddenQuestionState={onUpdateHiddenQuestionState}
+                  onUnlockAllJebUsbVideos={onUnlockAllJebUsbVideos}
                 />
               ) : (
                 <div className="h-full w-full overflow-y-auto os-scroll">

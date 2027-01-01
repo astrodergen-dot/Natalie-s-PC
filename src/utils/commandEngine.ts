@@ -52,6 +52,7 @@ export interface CommandResult {
   triggerMemorial?: 'jeb';
   triggerTimeLoop?: 'timeloop';
   triggerWhatYouWant?: boolean;
+  triggerHakaiShatter?: boolean;
   setWallpaperId?: string;
   closeTab?: boolean;
   unlockTrackId?: string;
@@ -66,6 +67,7 @@ export interface ProcessCommandOutcome {
   triggerMemorial?: 'jeb';
   triggerTimeLoop?: 'timeloop';
   triggerWhatYouWant?: boolean;
+  triggerHakaiShatter?: boolean;
   setWallpaperId?: string;
   closeTab?: boolean;
   unlockTrackId?: string;
@@ -205,6 +207,16 @@ const TIME_LOOP_PHRASES = new Set([
   'noah ramirez',
 ]);
 const PERFECT_WORLD_PHRASES = new Set(['perfect world']);
+const HAKAI_SHATTER_PHRASES = new Set([
+  'oye sabias que a los hijos de hakai les encanta la morcilla',
+  'oye, sabias que a los hijos de hakai les encanta la morcilla?',
+  'oye, sabias que a los hijos de hakai les encanta la morcilla',
+  'oye sabias que a los hijos de hakai les encanta la morcilla?',
+  "hey did you know that hakai's kids love blood sausage",
+  "hey did you know that hakai's children love blood sausage",
+  "hey did you know that hakai's children love black pudding",
+  "hey, did you know that hakai's kids love black pudding",
+]);
 const CHARACTER_TEXT_REPLY_MAP: Record<string, string> = {
   // Draxel
   draxel: "I don't wanna face him when I tell him what I've uncovered...I'm sorry",
@@ -401,6 +413,18 @@ export function processCommand(
         commandHistory: nextCommandHistory,
       },
       triggerWhatYouWant: true,
+    };
+  }
+
+  const normalizedQuotePhrase = normalizedPhrase.replace(/[\u2018\u2019]/g, "'");
+  if (HAKAI_SHATTER_PHRASES.has(normalizedQuotePhrase)) {
+    return {
+      nextSession: {
+        ...session,
+        history: nextHistory,
+        commandHistory: nextCommandHistory,
+      },
+      triggerHakaiShatter: true,
     };
   }
 

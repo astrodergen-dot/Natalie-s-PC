@@ -41,8 +41,11 @@ import {
   startTimeLoopAudioOnce,
   startWeirdAudioOnce,
 } from '../utils/scaryAudio';
+import { createGlassAudioController } from '../utils/glassAudio';
+import type { GlassAudioController } from '../utils/glassAudio';
 import { ContextMenu } from './ContextMenu';
 import type { ContextMenuEntry } from './ContextMenu';
+import { HakaiShatterOverlay } from './HakaiShatterOverlay';
 import { JebMemorialOverlay } from './JebMemorialOverlay';
 import { AppEarpieceIcon, AppIcon, AppUsbDriveIcon } from './OSIcons';
 import { ScaryGlitchOverlay } from './ScaryGlitchOverlay';
@@ -163,9 +166,12 @@ export function Desktop({
     createInitialTerminalSession(),
   );
   const [cmdDraft, setCmdDraft] = useState('');
-  const [activeOverlay, setActiveOverlay] = useState<'none' | 'odin' | 'jeb' | 'timeloop' | 'what-you-want'>('none');
+  const [activeOverlay, setActiveOverlay] = useState<
+    'none' | 'odin' | 'jeb' | 'timeloop' | 'what-you-want' | 'hakai-shatter'
+  >('none');
   const overlayTimerRef = useRef<number | null>(null);
   const stopOverlayAudioRef = useRef<(() => void) | null>(null);
+  const glassAudioRef = useRef<GlassAudioController | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -182,7 +188,24 @@ export function Desktop({
       stopOverlayAudioRef.current();
       stopOverlayAudioRef.current = null;
     }
+    if (glassAudioRef.current) {
+      glassAudioRef.current.dispose();
+      glassAudioRef.current = null;
+    }
     setActiveOverlay('none');
+  }, []);
+
+  const closeCurrentTab = useCallback(() => {
+    try {
+      window.close();
+    } catch {
+      // Ignore close rejection from browser security policy
+    }
+    window.setTimeout(() => {
+      if (!window.closed) {
+        window.location.replace('about:blank');
+      }
+    }, 100);
   }, []);
 
   const triggerGlitchSequence = useCallback(() => {
@@ -244,6 +267,25 @@ export function Desktop({
       stopActiveOverlay();
     }, WHAT_YOU_WANT_DURATION_MS);
   }, [whatYouWantUsed, onMarkWhatYouWantUsed, stopActiveOverlay]);
+
+  const triggerHakaiShatterSequence = useCallback(
+    (cmdWindowId: string) => {
+      stopActiveOverlay();
+      setIsStartOpen(false);
+      setContextMenu(null);
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      // Close Command Prompt immediately
+      onCloseWindow(cmdWindowId);
+      // Create AudioContext synchronously inside user gesture so delayed cracks/explosion work reliably
+      const controller = createGlassAudioController(settings.volume);
+      glassAudioRef.current = controller;
+      controller.playCrack(1);
+      setActiveOverlay('hakai-shatter');
+    },
+    [onCloseWindow, settings.volume, stopActiveOverlay],
+  );
 
   useEffect(() => {
     return () => {
@@ -649,6 +691,7 @@ export function Desktop({
                   triggerMemorial,
                   triggerTimeLoop,
                   triggerWhatYouWant,
+                  triggerHakaiShatter,
                   setWallpaperId,
                   closeTab,
                   unlockTrackId,
@@ -665,16 +708,7 @@ export function Desktop({
                   return;
                 }
                 if (closeTab) {
-                  try {
-                    window.close();
-                  } catch {
-                    // Ignore close rejection from browser security policy
-                  }
-                  window.setTimeout(() => {
-                    if (!window.closed) {
-                      window.location.replace('about:blank');
-                    }
-                  }, 100);
+                  closeCurrentTab();
                   return;
                 }
                 if (setWallpaperId) {
@@ -695,6 +729,10 @@ export function Desktop({
                 }
                 if (triggerWhatYouWant) {
                   triggerWhatYouWantSequence();
+                  return;
+                }
+                if (triggerHakaiShatter) {
+                  triggerHakaiShatterSequence(win.id);
                   return;
                 }
                 if (unlockTrackId) {
@@ -799,6 +837,13 @@ export function Desktop({
       {activeOverlay === 'jeb' && <JebMemorialOverlay />}
       {activeOverlay === 'timeloop' && <TimeLoopOverlay />}
       {activeOverlay === 'what-you-want' && <WhatYouWantOverlay />}
+      {activeOverlay === 'hakai-shatter' && (
+        <HakaiShatterOverlay
+          audioController={glassAudioRef.current}
+          systemVolume={settings.volume}
+          onCloseTab={closeCurrentTab}
+        />
+      )}
     </div>
   );
 }
